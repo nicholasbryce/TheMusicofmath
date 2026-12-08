@@ -71,3 +71,23 @@ main:fullscreen .background{display:none}
 .length-form input{width:12ch;min-height:36px;padding:8px 10px;border:1px solid var(--line);background:var(--paper);color:inherit;font:inherit}
 .length-form output{color:var(--muted);white-space:nowrap}
 main:fullscreen .length-form{margin-bottom:0}
+.essential-controls{padding:0 0 16px}
+.essential-controls label{flex-wrap:wrap}
+.essential-controls select{max-width:100%}
+main:fullscreen .essential-controls{display:none}
+.catalog-group{display:grid;gap:2px;min-width:0}
+.catalog-group h3{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:13px 8px 4px}
+.catalog-group button{font-size:.86rem;line-height:1.4}
+#studio h3,#laboratory h3{font:500 12px var(--mono);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.08em}
+#studio input[type=number],#laboratory input[type=number],#preset-name{width:10ch;padding:7px;background:var(--paper);border:1px solid var(--line);font:inherit;color:inherit}
+#preset-name{width:18ch}
+.studio-row{display:flex;flex-wrap:wrap;align-items:end;gap:8px;padding:10px 0;border-top:1px solid var(--line);font:12px var(--mono)}
+.studio-row label{display:grid;gap:4px}
+.studio-row input[type=range]{width:90px}
+#route-output,#audio-level,#studio-status{display:block;margin:10px 0;font:12px var(--mono);color:var(--muted)}
+#audio-analysis{height:100px;background:var(--art)}
+#exhibit-parameters{padding-top:0}
+@media(max-width:760px){.catalog-group{display:flex;flex:none;align-items:center}.catalog-group h3{max-width:12ch;margin:0 6px;white-space:normal}.settings label{flex-wrap:wrap}.settings select,.studio-row select{max-width:100%}}
+#comparison-controls[hidden],main:fullscreen #comparison-panel{display:none}
+#comparison-art{height:clamp(210px,34vw,370px);background:var(--art)}
+#comparison-readout{font:12px var(--mono);color:var(--muted)}

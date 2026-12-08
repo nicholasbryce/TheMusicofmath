@@ -1,17 +1,27 @@
-import {works,score,defaultSamples,minSamples,maxSamples} from "./mathematics.js";
+import {works as originalWorks,score,defaultSamples,minSamples,maxSamples} from "./mathematics.js";
 import {fractalPlane,fractalTrack,routes} from "./fractal.js";
 import {guides} from "./guides.js";
 import {Player} from "./audio.js";
 import {artwork,chart} from "./art.js";
+import {expansion,technicalNotes} from "./expansion.js";
+import {drawExpansion,expansionChart} from "./expansion-art.js";
+import {configureScore,setupStudio,studioSettings,setSources,studioReadout} from "./studio.js";
+import {exportComposition} from "./exports.js";
 
+const pureModes=new Set(["coffee","zeros","petals","fractal","threads","fourier","circle","lissajous"]);
+const works=[...originalWorks.map(work=>({...work,collection:pureModes.has(work.mode)?"pure":"physics"})),...expansion].sort((a,b)=>Number(a.collection==="physics")-Number(b.collection==="physics"));
 const byId=id=>document.getElementById(id);
 const ui=Object.fromEntries(["length-form","length","duration","fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
 const cache={};
-const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value});
+const comparisonCache={};
+const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value,studio:studioSettings()});
 let selected, work, data, parameter, lastDraw=-1;
 let starting=false;
 let customPath, drawing;
+const extrasByWork=new Map();
+let extras={};
+let comparisonData;
 const lengths=new Map();
 const defaultLength=()=>work.defaultSamples??defaultSamples;
 const sampleCount=()=>lengths.get(work)??defaultLength();
@@ -32,8 +42,17 @@ function draw(force=false) {
   lastDraw=index;
   const colors=getComputedStyle(document.body);
   const palette={accent:colors.getPropertyValue("--accent").trim(),grid:colors.getPropertyValue("--grid").trim(),paper:colors.getPropertyValue("--paper").trim()};
-  artwork(ui.art,work,data,index,parameter,palette,cache,drawing?.points);
-  if(!document.fullscreenElement) chart(ui.chart,data,index,palette);
+  if(work.extra) drawExpansion(ui.art,work,data,index,palette);
+  else artwork(ui.art,work,data,index,parameter,palette,cache,drawing?.points);
+  if(!document.fullscreenElement && !(work.extra&&expansionChart(ui.chart,work,data,index,palette))) chart(ui.chart,data,index,palette);
+  if(comparisonData) {
+    const alternate=byId("comparison-art");
+    const value=byId("alt-parameter").valueAsNumber;
+    if(work.extra) drawExpansion(alternate,work,comparisonData,index,palette);
+    else artwork(alternate,work,comparisonData,index,value,palette,comparisonCache);
+    byId("comparison-readout").textContent=`${comparisonData[index].label} · ${comparisonData[index].hz.toFixed(1)} Hz`;
+  }
+  studioReadout(data[index]);
   ui.coords.textContent=data[index].label;
   ui.frequency.textContent=`${data[index].hz.toFixed(1)} Hz`;
   ui.seek.value=index;
@@ -45,14 +64,26 @@ function draw(force=false) {
 function updateScore() {
   const fractal=work.mode==="fractal";
   const path=ui.route.value==="custom"?customPath:routes[ui.route.value];
-  const raw=fractal?fractalTrack(path,parameter,ui.mapping.value,sampleCount()):undefined;
-  data=score(work,parameter,ui.arrangement.value,sampleCount(),raw);
+  const raw=fractal?fractalTrack(path,parameter,ui.mapping.value,sampleCount()):work.extra?work.generate(parameter,sampleCount(),extras):undefined;
+  const scored=score(work,parameter,ui.arrangement.value,sampleCount(),raw);
+  setSources(scored);
+  data=configureScore(scored,ui.arrangement.value,studioSettings());
+  comparisonData=undefined;
+  if(work.parameter&&work.mode!=="reaction"&&byId("compare").checked) {
+    const value=byId("alt-parameter").valueAsNumber;
+    const alternative=fractal?fractalTrack(path,value,ui.mapping.value,sampleCount()):work.generate(value,sampleCount(),extras);
+    const alternativeScore=score(work,value,ui.arrangement.value,sampleCount(),alternative);
+    comparisonData=configureScore(alternativeScore,ui.arrangement.value,studioSettings());
+    data=data.map((p,i)=>({...p,comparisonHz:comparisonData[i].hz,pan:-.46}));
+  }
+  byId("comparison-panel").hidden=!comparisonData;
   if(fractal) {
     const [metric,hint]=mappings[ui.mapping.value];
     ui["chart-label"].textContent=metric;
     ui["mapping-hint"].textContent=`Drag to draw a path, then press Play. ${hint}`;
   }
   if(work.mode==="zeros") ui["guide-copy"].textContent=`${guides.zeros[0]} The display uses the first ${data.length.toLocaleString("en-US")} zeros.`;
+  if(work.mode==="morse") ui["chart-label"].textContent=extras.diagnostic?"Discrete magnitude spectrum":"Circular autocovariance by lag";
   ui.seek.max=data.length-1;
   ui["parameter-value"].textContent=parameter??"";
 }
@@ -81,12 +112,17 @@ function select(index) {
   selected=(index+works.length)%works.length;
   work=works[selected];
   ui.length.value=sampleCount();
+  extras=extrasByWork.get(work)??Object.fromEntries((work.extra??[]).map(([id,,,,,value])=>[id,value]));
+  extrasByWork.set(work,extras);
+  renderParameters();
   ui.title.textContent=work.name;
   ui["background"].hidden=work.mode!=="coffee";
   ui.art.setAttribute("aria-label",work.mode==="coffee"?"Coffee surface with cream ribbons, a moving tracer and an off-center fixed point":"Mathematical structure with current sample highlighted");
   ui.discipline.textContent=work.subject;
-  ui.description.textContent=work.description;
-  const [copy,source,url]=guides[work.mode];
+  ui.description.textContent=work.extra?work.subject:work.description;
+  byId("technical").hidden=!work.extra;
+  byId("technical-copy").textContent=technicalNotes[work.mode]??"";
+  const [copy,source,url]=guides[work.mode]??[work.guide,"Technical reference",work.reference];
   ui["guide-copy"].textContent=copy;
   ui["guide-link"].textContent=source;
   ui["guide-link"].href=url;
@@ -96,16 +132,20 @@ function select(index) {
   if(fractal) ui.art.setAttribute("aria-label","Interactive Mandelbrot set. Drag to draw, or choose a preset path above.");
   document.body.style.setProperty("--accent",work.color);
   ui.equation.textContent=work.equation;
-  ui["chart-label"].textContent=work.metric;
+  const diagnostics={primewaves:"First five oscillatory contributions",morse:"Circular autocovariance by lag",butterfly:"Selected energy spectrum",staircase:"Rotation number vs. Ω at current K"};
+  ui["chart-label"].textContent=diagnostics[work.mode]??work.metric;
   ui["parameter-row"].hidden=!work.parameter;
+  byId("comparison-controls").hidden=!work.parameter||work.mode==="reaction";
+  byId("compare").checked=false;
   parameter=undefined;
   if(work.parameter) {
     const [label,min,max,step,value]=work.parameter;
     ui["parameter-label"].textContent=label;
     Object.assign(ui.parameter,{min,max,step,value});
     parameter=value;
+    Object.assign(byId("alt-parameter"),{min,max,step,value:Math.max(min,value-step*3)});
   }
-  for(const [i,button] of Array.from(ui.catalog.children).entries()) button.setAttribute("aria-current",String(i===selected));
+  for(const button of ui.catalog.querySelectorAll("button")) button.setAttribute("aria-current",String(Number(button.dataset.index)===selected));
   updateScore();
   draw(true);
   transport();
@@ -129,15 +169,96 @@ function reposition(value,change=()=>{}) {
   if(resume) void start();
 }
 
-works.forEach((item,i)=>{
-  const button=document.createElement("button");
-  const number=document.createElement("span");
-  number.textContent=String(i+1).padStart(2,"0");
-  number.setAttribute("aria-hidden","true");
-  button.append(number,item.name);
-  button.onclick=()=>select(i);
-  ui.catalog.append(button);
+function renderParameters() {
+  byId("exhibit-parameters").replaceChildren(...(work.extra??[]).map(([key,caption,min,max,step,value])=>{
+    const label=document.createElement("label");
+    label.textContent=caption;
+    const input=document.createElement("input");
+    Object.assign(input,{type:"number",min,max,step,value:extras[key]??value});
+    input.dataset.parameter=key;
+    input.onchange=()=>{
+      const next=Number.isFinite(input.valueAsNumber)?Math.max(min,Math.min(max,input.valueAsNumber)):value;
+      const normalized=step===1?Math.round(next):next;
+      input.value=normalized;
+      reposition(Math.min(data.length-1,Math.floor(player.cursor)),()=>{extras[key]=normalized;updateScore();});
+    };
+    label.append(input);
+    return label;
+  }));
+}
+
+for(const [collection,title] of [["pure","Pure mathematics"],["physics","Mathematical physics"]]) {
+  const group=document.createElement("div");
+  group.className="catalog-group";
+  const heading=document.createElement("h3");
+  heading.textContent=title;
+  group.append(heading);
+  works.forEach((item,i)=>{
+    if(item.collection!==collection) return;
+    const button=document.createElement("button");
+    button.dataset.index=i;
+    button.textContent=item.name;
+    button.onclick=()=>select(i);
+    group.append(button);
+  });
+  ui.catalog.append(group);
+}
+
+function getConfig() {
+  return {
+    mode:work.mode,length:sampleCount(),parameter,extras:{...extras},arrangement:ui.arrangement.value,
+    volume:Number(ui.volume.value),speed:player.speed,loop:player.loop,
+    path:customPath,route:ui.route.value,mapping:ui.mapping.value
+  };
+}
+
+function applyConfig(config) {
+  if(!config||typeof config!=="object") return;
+  const index=works.findIndex(entry=>entry.mode===config.mode);
+  if(index<0) return;
+  select(index);
+  const nextLength=Math.max(minSamples,Math.min(maxSamples,Math.round(Number(config.length)||defaultLength())));
+  lengths.set(work,nextLength);
+  ui.length.value=nextLength;
+  if(work.parameter&&Number.isFinite(config.parameter)) {
+    const [,min,max,step]=work.parameter;
+    parameter=min+Math.round((Math.max(min,Math.min(max,config.parameter))-min)/step)*step;
+    ui.parameter.value=parameter;
+  }
+  for(const [key,,min,max,step] of work.extra??[]) {
+    const v=config.extras?.[key];
+    if(Number.isFinite(v)) extras[key]=min+Math.round((Math.max(min,Math.min(max,v))-min)/step)*step;
+  }
+  if(["ensemble","direct","ambient","experimental"].includes(config.arrangement)) ui.arrangement.value=config.arrangement;
+  if(Number.isFinite(config.volume)) ui.volume.value=Math.max(0,Math.min(1,config.volume));
+  if([.5,1,1.5,2].includes(config.speed)) ui.speed.value=player.speed=config.speed;
+  player.loop=config.loop===true;
+  ui.loop.setAttribute("aria-pressed",String(player.loop));
+  if(Array.isArray(config.path)&&config.path.length>=2&&config.path.length<=10000&&config.path.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=3))) {
+    customPath=config.path;
+    ui.route.querySelector('[value="custom"]').disabled=false;
+  }
+  if(Object.hasOwn(routes,config.route)||config.route==="custom"&&customPath) ui.route.value=config.route;
+  if(Object.hasOwn(mappings,config.mapping)) ui.mapping.value=config.mapping;
+  renderParameters();
+  updateScore();draw(true);
+}
+
+setupStudio({
+  onChange:studio=>{
+    if(!work) return;
+    const oldLength=data.length;
+    const position=studio.direction==="pingpong"?Math.min(sampleCount()-1,Math.floor(player.cursor)):Math.min(sampleCount()-1,oldLength-1,Math.floor(player.cursor));
+    reposition(position,()=>{
+      player.duration=.22*136/studio.bpm*2/studio.subdivision;
+      updateScore();
+    });
+  },
+  getConfig,applyConfig,
+  getExport:()=>({data,canvas:ui.art,name:work.name,settings:settings(),duration:player.duration,speed:player.speed}),
+  exportFile:exportComposition
 });
+player.duration=.22*136/studioSettings().bpm*2/studioSettings().subdivision;
 
 ui.play.onclick=toggle;
 ui.length.min=minSamples;
@@ -150,6 +271,13 @@ ui["length-form"].onsubmit=event=>{
     lengths.set(work,length);
     updateScore();
   });
+};
+byId("compare").onchange=()=>reposition(Math.floor(player.cursor),updateScore);
+byId("alt-parameter").onchange=()=>{
+  const input=byId("alt-parameter"),[,min,max,step,fallback]=work.parameter;
+  const value=Number.isFinite(input.valueAsNumber)?input.valueAsNumber:fallback;
+  input.value=min+Math.round((Math.max(min,Math.min(max,value))-min)/step)*step;
+  if(byId("compare").checked) reposition(Math.floor(player.cursor),updateScore);
 };
 ui.restart.onclick=()=>reposition(0);
 ui.loop.onclick=()=>reposition(Math.min(data.length-1,Math.floor(player.cursor)),()=>{
@@ -179,12 +307,56 @@ ui.reset.onclick=()=>reposition(0,()=>{
 ui.route.onchange=()=>reposition(0,updateScore);
 ui.mapping.onchange=()=>reposition(Math.floor(player.cursor),updateScore);
 
+function interactExpansion(event) {
+  const rect=ui.art.getBoundingClientRect();
+  const x=event.clientX-rect.left,y=event.clientY-rect.top;
+  const set=values=>reposition(Math.min(sampleCount()-1,Math.floor(player.cursor)),()=>{
+    Object.assign(extras,values);renderParameters();updateScore();
+  });
+  if(work.mode==="reaction"&&ui.art.reactionBounds) {
+    const [left,top,side]=ui.art.reactionBounds;
+    const a=Math.floor((x-left)*64/side),b=Math.floor((y-top)*64/side);
+    if(a>=0&&b>=0&&a<64&&b<64) set({probeX:a,probeY:b,disturbance:[a,b]});
+  }
+  if(work.mode==="butterfly") {
+    reposition(0,()=>{
+      const [left,span]=ui.art.fluxBounds??[0,1];
+      parameter=Math.round(Math.max(0,Math.min(1,left+span*(x-22)/(rect.width-44)))*100)/100;
+      ui.parameter.value=parameter;
+      extras.scan=0;renderParameters();updateScore();
+    });
+  }
+  if(work.mode==="staircase"&&y<rect.height*.6) {
+    reposition(0,()=>{
+      parameter=Math.round(Math.max(0,Math.min(1.5,(rect.height*.58-y)*1.5/(rect.height*.58-22)))*100)/100;
+      ui.parameter.value=parameter;
+      extras.natural=Math.round(Math.max(.02,Math.min(.98,(x-18)/(rect.width-36)))*200)/200;
+      renderParameters();updateScore();
+    });
+  }
+  if(work.mode==="hopf") set({view:Math.round(x/rect.width*125)/20});
+  if(["apollonian","penrose"].includes(work.mode)) {
+    const r=Math.min(rect.width,rect.height)*.39;
+    const u=(x-rect.width/2)/r,v=(rect.height/2-y)/r;
+    let best=0,distance=Infinity;
+    data.forEach((p,i)=>{
+      const d=Math.hypot(p.x-u,p.y-v);
+      if(d<distance) {best=i;distance=d;}
+    });
+    reposition(best);
+  }
+}
+
 function pathPoint(event) {
   const rect=ui.art.getBoundingClientRect();
   return fractalPlane(rect.width,rect.height).point(event.clientX-rect.left,event.clientY-rect.top);
 }
 
 ui.art.onpointerdown=event=>{
+  if(work.extra&&event.button===0) {
+    interactExpansion(event);
+    return;
+  }
   if(work.mode!=="fractal"||drawing||event.button!==0) return;
   player.stop(Math.floor(player.cursor));
   transport();
@@ -246,7 +418,32 @@ select(0);
 document.fonts.ready.then(()=>draw(true));
 new ResizeObserver(()=>draw(true)).observe(ui.art);
 
-function tick() {
+function renderAudioAnalysis() {
+  const canvas=byId("audio-analysis");
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h) return;
+  canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext("2d");
+  const bins=new Uint8Array(player.analyser.frequencyBinCount);
+  const samples=new Float32Array(player.analyser.fftSize);
+  player.analyser.getByteFrequencyData(bins);
+  player.analyser.getFloatTimeDomainData(samples);
+  ctx.fillStyle="#496b7850";
+  bins.forEach((v,i)=>{const width=w/bins.length;ctx.fillRect(i*width,h-v*h/255,width+.4,v*h/255);});
+  ctx.strokeStyle="#243e58";
+  ctx.beginPath();
+  samples.forEach((v,i)=>{const x=i*w/(samples.length-1),y=h/2-v*h*.45;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});
+  ctx.stroke();
+  const peak=samples.reduce((a,b)=>Math.max(a,Math.abs(b)),0);
+  byId("audio-level").textContent=`Master peak ${peak>0?(20*Math.log10(peak)).toFixed(1):"−∞"} dBFS · ${player.scheduled.size} active generators`;
+}
+
+let analysisAt=0;
+function tick(time) {
+  if(player.analyser&&time-analysisAt>80&&byId("studio").open) {
+    analysisAt=time;
+    renderAudioAnalysis();
+  }
   if(player.playing) {
     if(player.cursor>=data.length) {
       player.stop(data.length-1);
