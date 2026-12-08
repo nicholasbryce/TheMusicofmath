@@ -41,4 +41,4 @@ main:fullscreen{background:var(--paper);padding:15px 24px;display:flex;flex-dire
 main:fullscreen .intro,main:fullscreen .analysis,main:fullscreen details{display:none}
 main:fullscreen .artwork{flex:1;min-height:0;display:flex;flex-direction:column}
 main:fullscreen #art{flex:1;min-height:0}
-@media(max-width:760px){.exhibition{grid-template-columns:1fr;gap:0}aside{padding-top:12px}aside h2{margin:8px 0}nav{display:flex;overflow:auto;margin-top:6px;padding:4px 3px 8px}nav button{white-space:nowrap}main{padding-top:23px}.art-foot{flex-wrap:wrap}}
+@media(max-width:760px){.exhibition{grid-template-columns:minmax(0,1fr);gap:0}aside{padding-top:12px}aside h2{margin:8px 0}nav{display:flex;overflow:auto;margin-top:6px;padding:4px 3px 8px}nav button{white-space:nowrap}main{padding-top:23px}.art-foot{flex-wrap:wrap}}
