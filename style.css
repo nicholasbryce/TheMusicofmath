@@ -67,6 +67,7 @@ main:fullscreen .background{display:none}
 .guide a{font:12px var(--mono);color:var(--accent);text-underline-offset:3px}
 .guide[hidden], main:fullscreen .guide{display:none}
 
-.length-form{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 15px;font:12px var(--mono)}
-.length-form input{width:7ch;padding:7px;border:1px solid var(--line);background:var(--paper);color:inherit;font:inherit}
+.length-form{display:flex;align-items:center;flex-wrap:wrap;column-gap:12px;row-gap:8px;margin:0 0 15px;font:12px var(--mono)}
+.length-form input{width:12ch;min-height:36px;padding:8px 10px;border:1px solid var(--line);background:var(--paper);color:inherit;font:inherit}
+.length-form output{color:var(--muted);white-space:nowrap}
 main:fullscreen .length-form{margin-bottom:0}

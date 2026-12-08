@@ -66,7 +66,8 @@ function coffee(ctx,width,height,progress,strength) {
   ctx.strokeStyle="#f7deac";
   ctx.lineWidth=.009;
   ctx.setLineDash([.018,.026]);
-  const trail=Array.from({length:65},(_,i)=>stir(-.31,.24,strength,i/64*progress));
+  const trailStart=Math.max(0,progress-1);
+  const trail=Array.from({length:65},(_,i)=>stir(-.31,.24,strength,trailStart+i/64*(progress-trailStart)));
   line(ctx,trail);
   ctx.setLineDash([]);
   ctx.globalAlpha=1;
@@ -163,7 +164,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     ctx.restore();
     ctx.fillStyle=accent;
     ctx.fillText("SURFACE TRACE",13,21);
-    ctx.fillText(`${Math.round(active.progress*100)}% STIRRED`,13,height-13);
+    ctx.fillText(`TWIST ${(active.progress*parameter).toFixed(2)} RAD`,13,height-13);
     return;
   }
   if(mode==="fractal") {
@@ -286,7 +287,13 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
   } else if(mode==="fourier") {
     ctx.strokeStyle="#829b8f";
     ctx.setLineDash([6,5]);
-    line(ctx,[xy(0,1),xy(Math.PI,1),xy(Math.PI,-1),xy(xmax,-1)]);
+    const target=[[0,1]];
+    for(let phase=Math.PI;phase<xmax;phase+=Math.PI) {
+      const level=target.at(-1)[1];
+      target.push([phase,level],[phase,-level]);
+    }
+    target.push([xmax,target.at(-1)[1]]);
+    line(ctx,target.map(p=>xy(...p)));
     ctx.setLineDash([]);
     ctx.globalAlpha=.28;
     for(const k of active.harmonics) line(ctx,data.map(p=>xy(p.x,4*Math.sin(k*p.x)/(Math.PI*k))));

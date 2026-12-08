@@ -5,7 +5,7 @@ import {Player} from "./audio.js";
 import {artwork,chart} from "./art.js";
 
 const byId=id=>document.getElementById(id);
-const ui=Object.fromEntries(["length-form","length","fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
+const ui=Object.fromEntries(["length-form","length","duration","fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
 const cache={};
 const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value});
@@ -21,6 +21,11 @@ const mappings={
   height:["Imaginary coordinate","Points higher on the page play higher notes."]
 };
 
+function formatTime(seconds) {
+  const whole=Math.round(seconds);
+  return `${Math.floor(whole/60)}:${String(whole%60).padStart(2,"0")}`;
+}
+
 function draw(force=false) {
   const index=Math.max(0,Math.min(data.length-1,Math.floor(player.cursor+1e-6)));
   if(index===lastDraw&&!force) return;
@@ -33,6 +38,7 @@ function draw(force=false) {
   ui.frequency.textContent=`${data[index].hz.toFixed(1)} Hz`;
   ui.seek.value=index;
   ui.seek.setAttribute("aria-valuetext",`Sample ${index+1} of ${data.length}`);
+  ui.duration.textContent=`${formatTime(data.length*player.duration/player.speed)} total`;
   ui.position.textContent=`${index+1} / ${data.length}`;
 }
 
@@ -85,7 +91,7 @@ function select(index) {
   ui["guide-link"].textContent=source;
   ui["guide-link"].href=url;
   const fractal=work.mode==="fractal";
-  ui["length-form","length","fractal-tools"].hidden=!fractal;
+  ui["fractal-tools"].hidden=!fractal;
   ui.art.classList.toggle("draw-mode",fractal);
   if(fractal) ui.art.setAttribute("aria-label","Interactive Mandelbrot set. Drag to draw, or choose a preset path above.");
   document.body.style.setProperty("--accent",work.color);
@@ -140,7 +146,7 @@ ui["length-form"].onsubmit=event=>{
   event.preventDefault();
   const length=ui.length.valueAsNumber;
   if(length===sampleCount()) return;
-  reposition(0,()=>{
+  reposition(Math.min(length-1,Math.floor(player.cursor)),()=>{
     lengths.set(work,length);
     updateScore();
   });

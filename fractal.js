@@ -29,10 +29,16 @@ export function fractalTrack(path,limit,mapping,length=defaultSamples) {
   const lengths=[0];
   for(let i=1;i<path.length;i++) lengths.push(lengths[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
   const end=lengths.at(-1);
-  let segment=1;
   return Array.from({length},(_,i)=>{
-    const distance=end*i/(length-1);
-    while(segment<path.length-1&&lengths[segment]<distance) segment++;
+    const traversed=i/(defaultSamples-1)%2;
+    const distance=end*(1-Math.abs(1-traversed));
+    let lo=1, hi=path.length-1;
+    while(lo<hi) {
+      const mid=Math.floor((lo+hi)/2);
+      if(lengths[mid]<distance) lo=mid+1;
+      else hi=mid;
+    }
+    const segment=lo;
     const a=path[segment-1], b=path[segment];
     const fraction=(distance-lengths[segment-1])/(lengths[segment]-lengths[segment-1]||1);
     const x=a[0]+(b[0]-a[0])*fraction, y=a[1]+(b[1]-a[1])*fraction;

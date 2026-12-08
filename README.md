@@ -28,4 +28,4 @@ The Coffee Stir uses a rotation whose angle depends on distance from the origin,
 
 In Infinite Within, drag a route through the Mandelbrot panel or select a preset. The route is sampled at equal distances through the complex plane. Escape time, final orbit radius, and vertical position use fixed pitch ranges, so the same coordinate and settings produce the same pitch across different paths. The drawing, chart, and audio cursor share those samples. Each exhibit has a short reading guide with a link to an online reference.
 
-Use Playback samples to generate 2–1,000 samples per composition. Applying a new count returns the playhead to the beginning. Iterative exhibits run for the requested number of steps; finite curves and drawn paths are resampled at the requested resolution.
+Use Playback samples to generate 2–1,000 samples per composition. Applying a new count keeps the current sample selected when it still exists. Additional samples continue the simulation or curve at the same step size. A drawn fractal path is traversed back and forth after reaching its endpoint.

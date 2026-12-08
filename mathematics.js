@@ -4,7 +4,7 @@ const prime = n => n > 1 && Array.from({length: Math.floor(Math.sqrt(n)) - 1}, (
 export const defaultSamples = 120;
 export const maxSamples = 1000;
 export const minSamples = 2;
-const series = (length,fn) => Array.from({length}, (_, i) => fn(i, tau * i / length));
+const series = (length,fn) => Array.from({length}, (_, i) => fn(i, tau * i / defaultSamples));
 const point = (x,y,value,label,extra = {}) => ({x,y,value,label,...extra});
 
 function lorenz(rho,length) {
@@ -63,10 +63,10 @@ export function stir(x,y,strength,progress) {
 
 const coffeeSeed=[-.31,.24];
 const coffeeScore=(strength,length)=>series(length,i=>{
-  const progress=i/(length-1);
+  const progress=i/(defaultSamples-1);
   const [x,y]=stir(...coffeeSeed,strength,progress);
   const distance=Math.hypot(x-coffeeSeed[0],y-coffeeSeed[1]);
-  return point(x,y,distance,`Stir ${Math.round(progress*100)}% · Tracer travel ${distance.toFixed(3)} · Fixed point (0.26, 0)`,{progress,pan:x});
+  return point(x,y,distance,`Twist ${(progress*strength).toFixed(2)} rad · Tracer displacement ${distance.toFixed(3)} · Fixed point (0.26, 0)`,{progress,pan:x,level:distance/2});
 });
 
 export const works = [
@@ -81,7 +81,7 @@ export const works = [
     return point(Math.sqrt(i)*Math.cos(tau*turn),Math.sqrt(i)*Math.sin(tau*turn),turn,`Seed ${i}   Angle ${(360*turn).toFixed(1)}°`);
   })},
   {name:"Infinite Within",subject:"Mandelbrot set",color:"#873a61",mode:"fractal",description:"Draw a route across the Mandelbrot set and play it back. Switch the pitch mapping to hear three different properties of the same path.",equation:"z₀ = 0   zₙ₊₁ = zₙ² + c",metric:"Escape iterations (capped)",parameter:["Iteration limit",16,100,4,52],generate:(limit,length)=>series(length,i=>{
-    const x=-2.12+2.95*i/(length-1), y=.12, n=escape(x,y,limit);
+    const x=-2.12+2.95*i/(defaultSamples-1), y=.12, n=escape(x,y,limit);
     return point(x,y,n,`c = ${x.toFixed(3)} + 0.12i   Iterations ${n}`);
   })},
   {name:"Indivisible",subject:"Prime numbers",color:"#79522f",mode:"threads",description:"Prime numbers light up along a spiral of integers. The gap since the preceding prime determines each pitch.",equation:"θ = √p × 2π/3   r = √p",metric:"Prime gap",generate:(_,length)=>{
