@@ -215,6 +215,7 @@ document.addEventListener("keydown",event=>{
   }
 });
 select(0);
+document.fonts.ready.then(()=>draw(true));
 new ResizeObserver(()=>draw(true)).observe(ui.art);
 
 function tick() {

@@ -145,7 +145,7 @@ function mandelbrot(canvas,ctx,width,height,limit,data,index,cache,preview) {
   }
   ctx.fillStyle="#fff1d2";
   dot(ctx,...(preview?coords.at(-1):coords[index]),4.5);
-  ctx.font="10px monospace";
+  ctx.font="10px \"DM Mono\", monospace";
   ctx.fillText("Re(c)",x0+w-36,pixel(0,0)[1]-6);
   ctx.fillText("Im(c)",pixel(0,0)[0]+6,y0+14);
 }
@@ -155,7 +155,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
   const {accent,grid,paper}=colors;
   const active=data[index];
   const mode=work.mode;
-  ctx.font="11px monospace";
+  ctx.font="11px \"DM Mono\", monospace";
   ctx.lineCap="round";
   if(mode==="coffee") {
     ctx.save();
