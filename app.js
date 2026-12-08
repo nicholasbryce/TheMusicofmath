@@ -5,7 +5,7 @@ import {Player} from "./audio.js";
 import {artwork,chart} from "./art.js";
 
 const byId=id=>document.getElementById(id);
-const ui=Object.fromEntries(["fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
+const ui=Object.fromEntries(["fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
 const cache={};
 const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value});
@@ -55,7 +55,7 @@ async function start() {
   if(starting) return;
   starting=true;
   ui["audio-error"].hidden=true;
-  try { await player.play(); }
+  try { await player.play(data.length); }
   catch {
     ui["audio-error"].textContent="Audio could not start. Check your browser’s sound settings and try again.";
     ui["audio-error"].hidden=false;
@@ -130,6 +130,10 @@ works.forEach((item,i)=>{
 
 ui.play.onclick=toggle;
 ui.restart.onclick=()=>reposition(0);
+ui.loop.onclick=()=>reposition(Math.min(data.length-1,Math.floor(player.cursor)),()=>{
+  player.loop=!player.loop;
+  ui.loop.setAttribute("aria-pressed",String(player.loop));
+});
 ui.previous.onclick=()=>select(selected-1);
 ui.next.onclick=()=>select(selected+1);
 ui.seek.oninput=()=>reposition(Number(ui.seek.value));

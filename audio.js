@@ -3,19 +3,24 @@ export class Player {
   position = 0;
   speed = 1;
   playing = false;
+  loop = false;
+  length = 0;
   duration = .22;
   scheduled = new Set();
   generation = 0;
 
   get cursor() {
-    return this.playing ? this.position + Math.max(0,this.context.currentTime-this.anchor)*this.speed/this.duration : this.position;
+    if(!this.playing) return this.position;
+    const elapsed = this.position + Math.max(0,this.context.currentTime-this.anchor)*this.speed/this.duration;
+    return this.loop ? elapsed%this.length : elapsed;
   }
 
-  async play() {
+  async play(length) {
     const generation = ++this.generation;
     this.context ??= new AudioContext();
     await this.context.resume();
     if(generation !== this.generation) return;
+    this.length=length;
     this.anchor=this.context.currentTime+.04;
     this.next=Math.ceil(this.position);
     this.playing=true;
@@ -36,10 +41,10 @@ export class Player {
   schedule(data, settings) {
     if(!this.playing) return;
     const now=this.context.currentTime;
-    while(this.next<data.length) {
+    while(this.loop||this.next<data.length) {
       const at=this.anchor+(this.next-this.position)*this.duration/this.speed;
       if(at>now+.13) break;
-      const note=data[this.next++];
+      const note=data[this.next++%data.length];
       if(at<now-.08) continue;
       this.note(note,Math.max(now,at),settings);
     }

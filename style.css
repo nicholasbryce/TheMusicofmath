@@ -28,6 +28,7 @@ main{min-width:0;padding:42px 0 48px}
 canvas{display:block;width:100%}
 #art{height:clamp(285px,43vw,490px)}
 .transport{display:flex;align-items:center;gap:9px;padding:15px 0;flex-wrap:wrap}
+#loop[aria-pressed="true"]{background:var(--art);border-color:var(--accent);color:var(--accent)}
 #play{background:var(--ink);color:var(--paper);min-width:93px}
 .seek{display:flex;gap:8px;align-items:center;flex:1;min-width:124px}
 .seek input{width:100%;min-width:0}
