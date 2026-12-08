@@ -11,7 +11,7 @@ import {exportComposition} from "./exports.js";
 const pureModes=new Set(["coffee","zeros","petals","fractal","threads","fourier","circle","lissajous"]);
 const allWorks=[...originalWorks.map(work=>({...work,collection:pureModes.has(work.mode)?"pure":"physics"})),...expansion];
 const collections={
-  pure:{title:"Pure Mathematics",path:"/"},
+  pure:{title:"Pure Mathematics",path:"/pure"},
   physics:{title:"Mathematical Physics",path:"/physics"}
 };
 const currentCollection=()=>location.pathname.replace(/\/$/,"")==="/physics"?"physics":"pure";
@@ -452,7 +452,8 @@ document.addEventListener("keydown",event=>{
   }
 });
 showCollection(currentCollection());
-select(0);
+const requestedExhibit=new URLSearchParams(location.search).get("exhibit");
+select(Math.max(0,works.findIndex(item=>item.mode===requestedExhibit)));
 window.addEventListener("popstate",()=>{
   const name=currentCollection();
   if(name!==collection) {

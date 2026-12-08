@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/physics", "destination": "/index.html" }
+    { "source": "/pure", "destination": "/exhibition.html" },
+    { "source": "/physics", "destination": "/exhibition.html" }
   ]
 }

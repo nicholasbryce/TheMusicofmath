@@ -18,7 +18,7 @@ The interactive site includes all eleven compositions, each with playable synthe
 
 ## Run locally
 
-Serve the repository with `python3 -m http.server 3000` and open http://localhost:3000. The site uses browser-native modules, Canvas, and Web Audio. Vercel serves the repository root as a static site with no install or build command. Pure Mathematics opens at `/` and Mathematical Physics at `/physics`. Use `vercel dev` locally to test the rewrite for the physics page.
+Serve the repository with `python3 -m http.server 3000` and open http://localhost:3000. The site uses browser-native modules, Canvas, and Web Audio. Vercel serves the repository root as a static site with no install or build command. The visitor guide opens at `/`, Pure Mathematics at `/pure`, and Mathematical Physics at `/physics`. Use `vercel dev` locally to test the collection rewrites.
 
 Compositions share a score generated in `mathematics.js`. Each sample carries its mathematical coordinates, a chart value, a readout, and a frequency. Direct sonification maps chart values continuously over two octaves starting at C3. The default Ensemble arrangement quantizes the same values to a pentatonic scale, adds accents, and layers a bass line, chords, and percussion. Lorenz samples also set stereo pan, and Fourier samples supply the harmonics for an oscillator waveform. The Critical Line uses up to 1,000 ordinates from [Odlyzko’s table](https://www-users.cse.umn.edu/~odlyzko/zeta_tables/zeros1), displayed to six decimal places.
 

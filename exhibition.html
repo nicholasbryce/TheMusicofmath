@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive collection of mathematical structures, drawn and played.">
+<title>The Music of Math</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+<a class="site-title" href="/">The Music of Math</a>
+<nav class="collection-nav" aria-label="Site">
+<a href="/">Read me</a>
+<a id="pure-page" href="/pure">Pure Mathematics</a>
+<a id="physics-page" href="/physics">Mathematical Physics</a>
+</nav>
+</header>
+<div class="exhibition">
+<aside><h2 id="collection-title">Pure Mathematics</h2><nav id="catalog" aria-label="Compositions"></nav></aside>
+<main id="exhibit">
+<section class="intro" aria-labelledby="title"><p id="discipline"></p><h1 id="title"></h1><p id="description"></p></section>
+<section class="artwork" aria-label="Mathematical visualization">
+<div class="art-head"><span id="equation"></span><button id="immersive" type="button">Fullscreen ↗</button></div>
+<div id="fractal-tools" class="fractal-tools" hidden>
+<label>Path <select id="route"><option value="boundary">Along the boundary</option><option value="interior">Through the center</option><option value="orbit">Around the set</option><option value="custom" disabled>My drawing</option></select></label>
+<label>Pitch from <select id="mapping"><option value="escape">Escape time</option><option value="radius">Final orbit radius</option><option value="height">Vertical position</option></select></label>
+<p id="mapping-hint">Drag across the fractal to draw your own path.</p>
+</div>
+<canvas id="art" role="img" aria-label="Mathematical structure with current sample highlighted"></canvas>
+<div class="art-foot"><span id="coords"></span><span id="frequency"></span></div>
+</section>
+<section class="transport" aria-label="Playback">
+<button id="play" type="button">▶ Play</button><button id="restart" type="button">Restart</button><button id="loop" type="button" aria-pressed="false">Loop</button>
+<label class="seek"><span>Position</span><input id="seek" type="range" min="0" max="119" value="0"></label><output id="position"></output>
+<button id="previous" type="button" aria-label="Previous composition">←</button><button id="next" type="button" aria-label="Next composition">→</button>
+</section>
+<form id="length-form" class="length-form">
+<label for="length">Playback samples</label>
+<input id="length" type="number" min="2" max="1000" step="1" required value="120">
+<button type="submit">Apply</button>
+<output id="duration" aria-label="Total playback duration"></output>
+</form>
+<div id="life-controls" class="length-form" hidden>
+<button id="life-new" type="button">New run</button>
+<label><input id="life-sparks" type="checkbox" checked> Keep evolving</label>
+<output id="life-seed"></output>
+</div>
+<div class="settings essential-controls"><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label><label>Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label id="parameter-row"><span id="parameter-label"></span> <output id="parameter-value"></output><input id="parameter" type="range"></label><label>Listening preset <select id="curated"><option value="">Choose a preset</option><option value="fidelity">Mathematical Purity</option><option value="ambient">Celestial Ambient</option><option value="piano">Minimalist Piano</option><option value="experimental">Experimental Electronics</option></select></label></div>
+<p id="audio-error" role="status" hidden></p>
+<section id="comparison-panel" class="analysis" aria-labelledby="comparison-title" hidden>
+<h2 id="comparison-title">Comparison run</h2><canvas id="comparison-art" role="img" aria-labelledby="comparison-title"></canvas>
+<p id="comparison-readout"></p></section>
+<section id="guide" class="guide" aria-labelledby="guide-title"><h2 id="guide-title">What you’re seeing</h2><p id="guide-copy"></p><a id="guide-link"></a></section>
+<section class="analysis" aria-label="Analysis"><h2 id="chart-label">Sample values</h2><canvas id="chart" role="img" aria-labelledby="chart-label"></canvas></section>
+<details><summary>Sound and mathematics</summary><div class="settings">
+
+
+<label>Arrangement <select id="arrangement"><option value="ensemble">Musical composition</option><option value="direct">Mathematical fidelity (direct sonification)</option><option value="ambient">Ambient soundscape</option><option value="experimental">Experimental synthesis</option></select></label>
+<label>Timbre <select id="timbre"><option>sine</option><option>triangle</option><option>sawtooth</option><option>square</option></select></label>
+<label>Voices <select id="voices"><option value="1">One</option><option value="2">Two</option><option value="3" selected>Three</option></select></label>
+
+<button id="reset" type="button">Reset settings</button>
+</div></details>
+<details id="technical" hidden><summary>Model and sound mapping</summary><p id="technical-copy"></p></details>
+<details id="studio"><summary>Sound studio</summary>
+<div class="settings">
+<label>Instrument <select id="instrument"></select></label>
+<label>Synthesis <select id="synthesis"><option value="preset">Instrument default</option><option value="subtractive">Subtractive</option><option value="additive">Additive</option><option value="fm">Frequency modulation</option><option value="am">Amplitude modulation</option><option value="granular">Grain bursts</option><option value="wavetable">Wavetable</option></select></label>
+<label>Root <select id="root"></select></label><label>Scale <select id="scale"></select></label>
+<label>Tuning <select id="tuning"><option value="equal">Equal temperament</option><option value="just">Just intonation</option><option value="pythagorean">Pythagorean</option></select></label>
+<label>Octave range <input id="octaves" type="number" min="1" max="4" value="2"></label>
+<label>BPM <input id="bpm" type="number" min="40" max="220" value="136"></label>
+<label>Subdivision <select id="subdivision"><option value="1">Quarter</option><option value="2" selected>Eighth</option><option value="4">Sixteenth</option></select></label>
+<label>Swing <input id="swing" type="range" min="0" max=".45" step=".01" value="0"></label>
+<label>Direction <select id="direction"><option value="forward">Forward</option><option value="reverse">Reverse</option><option value="pingpong">Ping-pong</option></select></label>
+<label>Pattern <select id="rhythm"><option value="all">Every sample</option><option value="euclidean">Euclidean 5 in 8</option><option value="crossing">Zero crossings</option><option value="extrema">Extrema</option></select></label>
+<label>Note probability <input id="probability" type="range" min="0" max="1" step=".01" value="1"></label>
+<label>Attack <input id="attack" type="range" min=".005" max=".3" step=".005" value=".02"></label>
+<label>Release <input id="release" type="range" min=".03" max="1" step=".01" value=".16"></label>
+<label>Filter <select id="filter"><option>lowpass</option><option>highpass</option><option>bandpass</option></select></label>
+<label>Cutoff <input id="cutoff" type="range" min="100" max="8000" step="20" value="8000"></label>
+<label>Resonance <input id="resonance" type="range" min=".1" max="8" step=".1" value=".8"></label>
+<label>Delay <input id="delay" type="range" min="0" max=".5" step=".01" value="0"></label>
+<label>Reverb <input id="reverb" type="range" min="0" max=".5" step=".01" value="0"></label>
+</div>
+<h3>Additional voices</h3><div id="voice-list"></div><button id="add-voice" type="button">Add voice</button>
+<h3>Audio output</h3><canvas id="audio-analysis" aria-label="Live audio waveform and spectrum" role="img"></canvas><output id="audio-level" aria-live="off"></output>
+</details>
+<details id="laboratory"><summary>Signal laboratory</summary>
+<h3>Mathematical parameters</h3><div id="exhibit-parameters" class="settings"></div>
+<div id="comparison-controls" class="settings" hidden><label><input id="compare" type="checkbox"> Compare two parameter values</label><label id="alt-label">Comparison value <input id="alt-parameter" type="number"></label></div>
+<h3>Signal routing</h3><div id="routing-list"></div><button id="add-route" type="button">Add mapping</button><output id="route-output" aria-live="off"></output>
+<h3>Presets and exports</h3>
+<div class="settings">
+
+<label>Preset name <input id="preset-name" maxlength="48"></label><button id="save-preset" type="button">Save preset</button>
+<label>Saved presets <select id="saved-presets"></select></label><button id="load-preset" type="button">Load</button><button id="rename-preset" type="button">Rename using name field</button><button id="duplicate-preset" type="button">Duplicate</button><button id="undo-studio" type="button">Undo sound setting</button><button id="redo-studio" type="button">Redo sound setting</button>
+<button data-export="json" type="button">JSON</button><button data-export="csv" type="button">CSV</button><button data-export="png" type="button">PNG</button><button data-export="wav" type="button">WAV</button><button data-export="midi" type="button">MIDI</button>
+<label>Import JSON <input id="import-preset" type="file" accept=".json,application/json"></label>
+</div><output id="studio-status" role="status"></output>
+</details>
+<section id="background" class="background" aria-labelledby="background-title" hidden>
+<p class="section-label">Behind the composition</p>
+<h2 id="background-title">Why something stays still</h2>
+<div class="background-columns">
+<div><h3>The theorem</h3><p>Every continuous map from a closed disk into itself has a fixed point. In other words, at least one point ends up exactly where it began. For the coffee analogy, imagine comparing the same cup before and after a stir, with every bit of liquid still in the cup and nearby starting points staying nearby under the map.</p></div>
+<div><h3>What to look for</h3><p>The cream ribbons show how the model deforms the surface. The pale dot tracks one moving bit of coffee, and the crosshair marks the fixed point. Scrub from start to finish or change Stir strength. The ribbons move around the crosshair, which stays slightly right of center.</p></div>
+</div>
+<p class="model-note">This model is a continuous twist of the disk with a deliberately off-center vortex. The theorem guarantees at least one point that returns to its starting position at the end of the stir. In this particular model, the marked point stays there throughout.</p>
+<p class="model-note">Visual references <a href="https://en.wikipedia.org/wiki/Brouwer_fixed-point_theorem">Brouwer’s theorem and the coffee analogy</a> · <a href="https://paulbourke.net/fractals/mandelbrot/">Paul Bourke’s Mandelbrot visualizations</a> · <a href="https://en.wikipedia.org/wiki/Phyllotaxis">Phyllotaxis and spiral arrangements</a></p>
+</section>
+</main></div>
+</body></html>
