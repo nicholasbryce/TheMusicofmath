@@ -29,6 +29,11 @@
 <label class="seek"><span>Position</span><input id="seek" type="range" min="0" max="119" value="0"></label><output id="position"></output>
 <button id="previous" type="button" aria-label="Previous composition">←</button><button id="next" type="button" aria-label="Next composition">→</button>
 </section>
+<form id="length-form" class="length-form">
+<label for="length">Playback samples</label>
+<input id="length" type="number" min="2" max="1000" step="1" required value="120">
+<button type="submit">Apply</button>
+</form>
 <p id="audio-error" role="status" hidden></p>
 <section id="guide" class="guide" aria-labelledby="guide-title"><h2 id="guide-title">What you’re seeing</h2><p id="guide-copy"></p><a id="guide-link"></a></section>
 <section class="analysis" aria-label="Analysis"><h2 id="chart-label">Sample values</h2><canvas id="chart" role="img" aria-labelledby="chart-label"></canvas></section>

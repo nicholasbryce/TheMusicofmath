@@ -1,17 +1,20 @@
-import {works,score} from "./mathematics.js";
+import {works,score,defaultSamples,minSamples,maxSamples} from "./mathematics.js";
 import {fractalPlane,fractalTrack,routes} from "./fractal.js";
 import {guides} from "./guides.js";
 import {Player} from "./audio.js";
 import {artwork,chart} from "./art.js";
 
 const byId=id=>document.getElementById(id);
-const ui=Object.fromEntries(["fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
+const ui=Object.fromEntries(["length-form","length","fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
 const cache={};
 const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value});
 let selected, work, data, parameter, lastDraw=-1;
 let starting=false;
 let customPath, drawing;
+const lengths=new Map();
+const defaultLength=()=>work.defaultSamples??defaultSamples;
+const sampleCount=()=>lengths.get(work)??defaultLength();
 const mappings={
   escape:["Escape iterations (capped)","Slower escapes play higher notes."],
   radius:["Final orbit radius (capped at 4)","A larger final distance from the origin plays a higher note."],
@@ -36,13 +39,14 @@ function draw(force=false) {
 function updateScore() {
   const fractal=work.mode==="fractal";
   const path=ui.route.value==="custom"?customPath:routes[ui.route.value];
-  const raw=fractal?fractalTrack(path,parameter,ui.mapping.value):undefined;
-  data=score(work,parameter,ui.arrangement.value,raw);
+  const raw=fractal?fractalTrack(path,parameter,ui.mapping.value,sampleCount()):undefined;
+  data=score(work,parameter,ui.arrangement.value,sampleCount(),raw);
   if(fractal) {
     const [metric,hint]=mappings[ui.mapping.value];
     ui["chart-label"].textContent=metric;
     ui["mapping-hint"].textContent=`Drag to draw a path, then press Play. ${hint}`;
   }
+  if(work.mode==="zeros") ui["guide-copy"].textContent=`${guides.zeros[0]} The display uses the first ${data.length.toLocaleString("en-US")} zeros.`;
   ui.seek.max=data.length-1;
   ui["parameter-value"].textContent=parameter??"";
 }
@@ -70,6 +74,7 @@ function select(index) {
   drawing=undefined;
   selected=(index+works.length)%works.length;
   work=works[selected];
+  ui.length.value=sampleCount();
   ui.title.textContent=work.name;
   ui["background"].hidden=work.mode!=="coffee";
   ui.art.setAttribute("aria-label",work.mode==="coffee"?"Coffee surface with cream ribbons, a moving tracer and an off-center fixed point":"Mathematical structure with current sample highlighted");
@@ -80,7 +85,7 @@ function select(index) {
   ui["guide-link"].textContent=source;
   ui["guide-link"].href=url;
   const fractal=work.mode==="fractal";
-  ui["fractal-tools"].hidden=!fractal;
+  ui["length-form","length","fractal-tools"].hidden=!fractal;
   ui.art.classList.toggle("draw-mode",fractal);
   if(fractal) ui.art.setAttribute("aria-label","Interactive Mandelbrot set. Drag to draw, or choose a preset path above.");
   document.body.style.setProperty("--accent",work.color);
@@ -129,6 +134,17 @@ works.forEach((item,i)=>{
 });
 
 ui.play.onclick=toggle;
+ui.length.min=minSamples;
+ui.length.max=maxSamples;
+ui["length-form"].onsubmit=event=>{
+  event.preventDefault();
+  const length=ui.length.valueAsNumber;
+  if(length===sampleCount()) return;
+  reposition(0,()=>{
+    lengths.set(work,length);
+    updateScore();
+  });
+};
 ui.restart.onclick=()=>reposition(0);
 ui.loop.onclick=()=>reposition(Math.min(data.length-1,Math.floor(player.cursor)),()=>{
   player.loop=!player.loop;
@@ -144,6 +160,8 @@ ui.parameter.oninput=()=>reposition(Math.floor(player.cursor),()=>{
 });
 ui.arrangement.onchange=()=>reposition(Math.floor(player.cursor),updateScore);
 ui.reset.onclick=()=>reposition(0,()=>{
+  lengths.delete(work);
+  ui.length.value=defaultLength();
   ui.volume.value=.45;
   ui.speed.value=player.speed=1;
   ui.timbre.value="sine";

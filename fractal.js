@@ -1,4 +1,4 @@
-import {escape,samples} from "./mathematics.js";
+import {escape,defaultSamples} from "./mathematics.js";
 
 const bounds={left:-2.52,right:1.12,bottom:-1.38,top:1.38};
 
@@ -25,13 +25,13 @@ export const routes={
   })
 };
 
-export function fractalTrack(path,limit,mapping) {
+export function fractalTrack(path,limit,mapping,length=defaultSamples) {
   const lengths=[0];
   for(let i=1;i<path.length;i++) lengths.push(lengths[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
   const end=lengths.at(-1);
   let segment=1;
-  return Array.from({length:samples},(_,i)=>{
-    const distance=end*i/(samples-1);
+  return Array.from({length},(_,i)=>{
+    const distance=end*i/(length-1);
     while(segment<path.length-1&&lengths[segment]<distance) segment++;
     const a=path[segment-1], b=path[segment];
     const fraction=(distance-lengths[segment-1])/(lengths[segment]-lengths[segment-1]||1);

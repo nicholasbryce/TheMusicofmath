@@ -190,9 +190,14 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     return;
   }
 
-  const trace=data.flatMap(p=>p.trace??[[p.x,p.y]]);
-  let xmin=Math.min(...trace.map(p=>p[0])), xmax=Math.max(...trace.map(p=>p[0]));
-  let ymin=Math.min(...trace.map(p=>p[1])), ymax=Math.max(...trace.map(p=>p[1]));
+  if(cache.geometry?.data!==data) {
+    const trace=data.flatMap(p=>p.trace??[[p.x,p.y]]);
+    const xs=trace.map(p=>p[0]), ys=trace.map(p=>p[1]);
+    cache.geometry={data,trace,bounds:[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]};
+    cache.key=undefined;
+  }
+  const {trace,bounds}=cache.geometry;
+  let [xmin,xmax,ymin,ymax]=bounds;
   if(mode==="bifurcation") [xmin,xmax,ymin,ymax]=[2.5,4,0,1];
   if(mode==="zeros") [ymin,ymax]=[-1,1];
   if(mode==="fourier") [ymin,ymax]=[-1.45,1.45];
@@ -291,12 +296,15 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     line(ctx,data.map(p=>xy(p.x,p.y)));
     ctx.fillText(`${active.harmonics.length} ODD HARMONICS`,12,19);
   } else if(mode==="lorenz") {
-    ctx.globalAlpha=.4;
-    for(let i=1;i<trace.length;i++) {
-      ctx.strokeStyle=trace[i][0]>0?"#7a476f":"#2b7f84";
-      line(ctx,[xy(...trace[i-1]),xy(...trace[i])]);
-    }
-    ctx.globalAlpha=1;
+    const key=["lorenz",canvas.width,canvas.height].join("/");
+    const image=framedLayer(canvas,cache,key,layer=>{
+      layer.globalAlpha=.4;
+      for(let i=1;i<trace.length;i++) {
+        layer.strokeStyle=trace[i][0]>0?"#7a476f":"#2b7f84";
+        line(layer,[xy(...trace[i-1]),xy(...trace[i])]);
+      }
+    });
+    ctx.drawImage(image,0,0,width,height);
     ctx.strokeStyle=accent;
     ctx.lineWidth=2.3;
     line(ctx,data.slice(Math.max(0,index-7),index+1).flatMap(p=>p.trace).map(p=>xy(...p)));

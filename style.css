@@ -66,3 +66,7 @@ main:fullscreen .background{display:none}
 .guide p{max-width:68ch;margin:0 0 5px;line-height:1.55}
 .guide a{font:12px var(--mono);color:var(--accent);text-underline-offset:3px}
 .guide[hidden], main:fullscreen .guide{display:none}
+
+.length-form{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 15px;font:12px var(--mono)}
+.length-form input{width:7ch;padding:7px;border:1px solid var(--line);background:var(--paper);color:inherit;font:inherit}
+main:fullscreen .length-form{margin-bottom:0}
