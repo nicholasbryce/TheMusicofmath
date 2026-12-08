@@ -1,4 +1,4 @@
-import {escape} from "./mathematics.js";
+import {escape,stir} from "./mathematics.js";
 
 function surface(canvas) {
   const {width,height}=canvas.getBoundingClientRect();
@@ -22,12 +22,76 @@ function dot(ctx,x,y,r) {
   ctx.fill();
 }
 
+function coffee(ctx,width,height,progress,strength) {
+  const r=Math.min(width,height)*.418;
+  ctx.translate(width*.5,height*.51);
+  ctx.scale(r,r);
+  const circle=radius=>{
+    ctx.beginPath();
+    ctx.arc(0,0,radius,0,Math.PI*2);
+  };
+  ctx.shadowColor="#27120e66";
+  ctx.shadowBlur=26;
+  circle(1.075);
+  ctx.fillStyle="#d9b698";
+  ctx.fill();
+  ctx.shadowBlur=0;
+  circle(1.035);
+  ctx.fillStyle="#946248";
+  ctx.fill();
+  circle(1);
+  ctx.clip();
+  const roast=ctx.createRadialGradient(-.28,-.28,.05,0,0,1);
+  roast.addColorStop(0,"#945337");
+  roast.addColorStop(.7,"#552c21");
+  roast.addColorStop(1,"#301915");
+  ctx.fillStyle=roast;
+  ctx.fillRect(-1,-1,2,2);
+
+  for(let ribbon=0;ribbon<26;ribbon++) {
+    const offset=(ribbon-12.5)*.026;
+    const path=Array.from({length:145},(_,i)=>{
+      const x=-.94+1.88*i/144;
+      const y=offset+.089*Math.sin(x*3.4+ribbon*.21);
+      return stir(x,y,strength,progress);
+    });
+    ctx.lineCap="round";
+    ctx.strokeStyle=ribbon%5===0?"#f2ce9f":"#db9a6c";
+    ctx.globalAlpha=.13+.31*Math.sin(Math.PI*(ribbon+1)/27);
+    ctx.lineWidth=ribbon%5===0?.019:.007;
+    line(ctx,path);
+  }
+  ctx.globalAlpha=.8;
+  ctx.strokeStyle="#f7deac";
+  ctx.lineWidth=.009;
+  ctx.setLineDash([.018,.026]);
+  const trail=Array.from({length:65},(_,i)=>stir(-.31,.24,strength,i/64*progress));
+  line(ctx,trail);
+  ctx.setLineDash([]);
+  ctx.globalAlpha=1;
+  ctx.fillStyle="#fff2cc";
+  dot(ctx,...trail.at(-1),.021);
+  ctx.strokeStyle="#fff2cc";
+  ctx.lineWidth=.009;
+  ctx.beginPath();
+  ctx.arc(.26,0,.044,0,Math.PI*2);
+  ctx.stroke();
+  line(ctx,[[.26-.061,0],[.26+.061,0]]);
+  line(ctx,[[.26,-.061],[.26,.061]]);
+}
+
 export function artwork(canvas,work,data,index,parameter,colors,cache) {
   const {ctx,width,height}=surface(canvas);
   const {accent,grid,paper}=colors;
+  if(work.mode==="coffee") {
+    coffee(ctx,width,height,data[index].progress,parameter);
+    return;
+  }
   ctx.strokeStyle=grid;
-  for(let x=width/2%25;x<width;x+=25) line(ctx,[[x,0],[x,height]]);
-  for(let y=height/2%25;y<height;y+=25) line(ctx,[[0,y],[width,y]]);
+  if(["line","circle","zeros","bifurcation"].includes(work.mode)) {
+    line(ctx,[[width/2,12],[width/2,height-12]]);
+    line(ctx,[[12,height/2],[width-12,height/2]]);
+  }
   const active=data[index];
   if(work.mode==="life") {
     const size=Math.floor(Math.min(width,height)/31);
@@ -44,7 +108,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache) {
   if(work.mode==="zeros") [ymin,ymax]=[-1,1];
   const dx=xmax-xmin||1, dy=ymax-ymin||1;
   const sx=(width-48)/dx, sy=(height-38)/dy;
-  const fixed=["circle","dots","fractal"].includes(work.mode);
+  const fixed=["circle","petals","threads","fractal"].includes(work.mode);
   const scaleX=fixed?Math.min(sx,sy):sx, scaleY=fixed?Math.min(sx,sy):sy;
   const xy=(x,y)=>[width/2+(x-(xmin+xmax)/2)*scaleX,height/2-(y-(ymin+ymax)/2)*scaleY];
   ctx.fillStyle=ctx.strokeStyle=accent;
@@ -61,9 +125,11 @@ export function artwork(canvas,work,data,index,parameter,colors,cache) {
         const precision=175;
         for(let i=0;i<precision;i++) for(let j=0;j<precision;j++) {
           const x=xmin+dx*i/precision, y=ymin+dy*j/precision;
-          const n=escape(x,y,parameter);
+          const n=escape(x,y,parameter,true);
           if(n<3) continue;
-          layerCtx.globalAlpha=n===parameter?.9:Math.min(.68,n/parameter);
+          const band=.5+.5*Math.cos(2.1*Math.sqrt(Math.max(0,n)));
+          layerCtx.fillStyle=n>=parameter?accent:`hsl(${23+36*band}, ${54+22*band}%, ${43+22*band}%)`;
+          layerCtx.globalAlpha=n>=parameter?.96:Math.min(.88,.21+(n/parameter)*.8);
           layerCtx.fillRect(...xy(x,y),dx*scaleX/precision+.4,dy*scaleY/precision+.4);
         }
       } else {
@@ -84,9 +150,26 @@ export function artwork(canvas,work,data,index,parameter,colors,cache) {
   } else if(work.mode==="zeros") {
     line(ctx,[xy(xmin,0),xy(xmax,0)]);
     data.forEach(p=>line(ctx,[xy(p.x,-.12),xy(p.x,.12)]));
-  } else if(work.mode==="dots") {
-    ctx.globalAlpha=.38;
-    data.forEach((p,i)=>dot(ctx,...xy(p.x,p.y),i<=index?2.9:1.5));
+  } else if(work.mode==="petals") {
+    const [cx,cy]=xy(0,0);
+    ctx.lineWidth=1.25;
+    data.forEach((p,i)=>{
+      const [x,y]=xy(p.x,p.y);
+      const angle=Math.atan2(y-cy,x-cx);
+      ctx.globalAlpha=i===index?1:i<index?.45:.15;
+      ctx.beginPath();
+      ctx.ellipse(x,y,5+i*.055,2+i*.022,angle+.45,0,Math.PI*2);
+      ctx.stroke();
+    });
+    ctx.globalAlpha=1;
+  } else if(work.mode==="threads") {
+    for(let gap=1;gap<=8;gap++) {
+      ctx.globalAlpha=.19;
+      line(ctx,data.filter((_,i)=>i%8===gap-1).map(p=>xy(p.x,p.y)));
+    }
+    ctx.globalAlpha=.9;
+    ctx.lineWidth=1.7;
+    line(ctx,data.slice(Math.max(0,index-17),index+1).map(p=>xy(p.x,p.y)));
     ctx.globalAlpha=1;
   } else {
     if(work.mode==="circle") {

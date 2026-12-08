@@ -44,10 +44,37 @@ function life() {
   });
 }
 
+// A disk automorphism moves the vortex center without moving the cup.
+function translateDisk(x,y,a) {
+  const real=1+a*x, imaginary=a*y;
+  const norm=real*real+imaginary*imaginary;
+  return [(real*(x+a)+imaginary*y)/norm,(real*y-imaginary*(x+a))/norm];
+}
+
+export function stir(x,y,strength,progress) {
+  const center=.26;
+  const [u,v]=translateDisk(x,y,-center);
+  const angle=progress*strength*(1-.67*(u*u+v*v));
+  const cos=Math.cos(angle), sin=Math.sin(angle);
+  return translateDisk(u*cos-v*sin,u*sin+v*cos,center);
+}
+
+const coffeeSeed=[-.31,.24];
+const coffeeScore=strength=>series(i=>{
+  const progress=i/(samples-1);
+  const [x,y]=stir(...coffeeSeed,strength,progress);
+  const distance=Math.hypot(x-coffeeSeed[0],y-coffeeSeed[1]);
+  return point(x,y,distance,`Stir ${Math.round(progress*100)}% · Tracer travel ${distance.toFixed(3)} · Fixed point (0.26, 0)`,{progress,pan:x});
+});
+
 export const works = [
+  {name:"The Coffee Stir",subject:"Brouwer fixed-point theorem",color:"#864d34",bright:"#efb890",mode:"coffee",
+    description:"Follow a drop of cream as the coffee turns. The stir bends every ribbon around an off-center point that stays in place.",
+    equation:"F: D → D continuous   ⇒   F(p) = p for some p ∈ D",
+    metric:"Tracer distance from its starting point",parameter:["Stir strength (radians)",.5,5.5,.1,4.1],generate:coffeeScore},
   {name:"Strange Attractor",subject:"Lorenz system",color:"#356643",bright:"#a6dca9",mode:"line",description:"Follow a point through a system that never quite repeats. Its height shapes pitch while its left and right turns move the sound in stereo.",equation:"ẋ = 10(y − x)   ẏ = x(ρ − z) − y   ż = xy − 8z/3",metric:"Height z",parameter:["Rayleigh parameter ρ",15,45,.5,28],generate:lorenz},
   {name:"The Critical Line",subject:"Riemann zeta function",color:"#495999",bright:"#aabaff",mode:"zeros",description:"Each note marks one of the first 30 nontrivial zeta zeros on the critical line. The spacing between successive zeros shapes the pitch.",equation:"ζ(½ + itₙ) = 0",metric:"Gap between zeros",generate:()=>zeros.map((z,i)=>point(z,0,i ? z-zeros[i-1] : 0,`t${i+1} = ${z.toFixed(6)}`))},
-  {name:"Phi",subject:"Fibonacci sequence",color:"#875528",bright:"#efbe83",mode:"dots",description:"Seeds advance by the golden angle. Notes follow the golden-angle cycle as the spiral fills in.",equation:"φ = (1 + √5)/2   θₙ = 2πn/φ²",metric:"Fraction of a turn",generate:()=>series(i=>{
+  {name:"Phi",subject:"Fibonacci sequence",color:"#875528",bright:"#efbe83",mode:"petals",description:"Seeds advance by the golden angle. Notes follow the golden-angle cycle as the spiral fills in.",equation:"φ = (1 + √5)/2   θₙ = 2πn/φ²",metric:"Fraction of a turn",generate:()=>series(i=>{
     const turn=(i/((1+Math.sqrt(5))/2)**2)%1;
     return point(Math.sqrt(i)*Math.cos(tau*turn),Math.sqrt(i)*Math.sin(tau*turn),turn,`Seed ${i}   Angle ${(360*turn).toFixed(1)}°`);
   })},
@@ -55,7 +82,7 @@ export const works = [
     const x=-2.12+2.95*i/(samples-1), y=.12, n=escape(x,y,limit);
     return point(x,y,n,`c = ${x.toFixed(3)} + 0.12i   Iterations ${n}`);
   })},
-  {name:"Indivisible",subject:"Prime numbers",color:"#79522f",bright:"#edbc89",mode:"dots",description:"Prime numbers light up along a spiral of integers. The gap since the preceding prime determines each pitch.",equation:"θ = √p × 2π/3   r = √p",metric:"Prime gap",generate:()=>{
+  {name:"Indivisible",subject:"Prime numbers",color:"#79522f",bright:"#edbc89",mode:"threads",description:"Prime numbers light up along a spiral of integers. The gap since the preceding prime determines each pitch.",equation:"θ = √p × 2π/3   r = √p",metric:"Prime gap",generate:()=>{
     let p=1;
     return series(()=>{
       const prev=p;
@@ -81,18 +108,23 @@ export const works = [
   }}
 ];
 
-export function escape(x,y,limit) {
+export function escape(x,y,limit,smooth=false) {
   let a=0,b=0,n=0;
   while(n<limit && a*a+b*b<4) {
     [a,b]=[a*a-b*b+x,2*a*b+y];
     n++;
   }
+  if(smooth&&n<limit) return n+1-Math.log2(Math.log2(Math.hypot(a,b)));
   return n;
 }
 
-export function score(work, parameter) {
+export function score(work, parameter, arrangement="ensemble") {
   const data=work.generate(parameter);
   const min=Math.min(...data.map(p=>p.value));
   const span=Math.max(...data.map(p=>p.value))-min;
-  return data.map(p=>({...p,hz:130.81*2**(span ? 2*(p.value-min)/span : 0)}));
+  const scale=work.mode==="coffee"?[0,3,5,7,10,12,15,17,19,22,24]:[0,2,4,7,9,12,14,16,19,21,24];
+  return data.map((p,i)=>{
+    const level=span ? (p.value-min)/span : 0;
+    return {...p,level,beat:i%4,bar:Math.floor(i/4),hz:130.81*2**(arrangement==="ensemble"?scale[Math.round(level*(scale.length-1))]/12:2*level)};
+  });
 }

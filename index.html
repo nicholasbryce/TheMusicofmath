@@ -32,10 +32,21 @@
 <details><summary>Sound and mathematics</summary><div class="settings">
 <label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label>
 <label>Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+<label>Arrangement <select id="arrangement"><option value="ensemble">Ensemble</option><option value="direct">Direct sonification</option></select></label>
 <label>Timbre <select id="timbre"><option>sine</option><option>triangle</option><option>sawtooth</option><option>square</option></select></label>
-<label>Voices <select id="voices"><option value="1">One</option><option value="2" selected>Two</option><option value="3">Three</option></select></label>
+<label>Voices <select id="voices"><option value="1">One</option><option value="2">Two</option><option value="3" selected>Three</option></select></label>
 <label id="parameter-row"><span id="parameter-label"></span> <output id="parameter-value"></output><input id="parameter" type="range"></label>
 <button id="reset" type="button">Reset settings</button>
 </div></details>
+<section id="background" class="background" aria-labelledby="background-title" hidden>
+<p class="section-label">Behind the composition</p>
+<h2 id="background-title">Why something stays still</h2>
+<div class="background-columns">
+<div><h3>The theorem</h3><p>Every continuous map from a closed disk into itself has a fixed point. In other words, at least one point ends up exactly where it began. For the coffee analogy, imagine comparing the same cup before and after a stir, with every bit of liquid still in the cup and nearby starting points staying nearby under the map.</p></div>
+<div><h3>What to look for</h3><p>The cream ribbons show how the model deforms the surface. The pale dot tracks one moving bit of coffee, and the crosshair marks the fixed point. Scrub from start to finish or change Stir strength. The ribbons move around the crosshair, which stays slightly right of center.</p></div>
+</div>
+<p class="model-note">This model is a continuous twist of the disk with a deliberately off-center vortex. The theorem guarantees at least one point that returns to its starting position at the end of the stir. In this particular model, the marked point stays there throughout.</p>
+<p class="model-note">Visual references <a href="https://en.wikipedia.org/wiki/Brouwer_fixed-point_theorem">Brouwer’s theorem and the coffee analogy</a> · <a href="https://paulbourke.net/fractals/mandelbrot/">Paul Bourke’s Mandelbrot visualizations</a> · <a href="https://en.wikipedia.org/wiki/Phyllotaxis">Phyllotaxis and spiral arrangements</a></p>
+</section>
 </main></div>
 </body></html>

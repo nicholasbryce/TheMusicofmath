@@ -3,10 +3,10 @@ import {Player} from "./audio.js";
 import {artwork,chart} from "./art.js";
 
 const byId=id=>document.getElementById(id);
-const ui=Object.fromEntries(["theme","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
+const ui=Object.fromEntries(["theme","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
 const cache={};
-const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value)});
+const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value});
 let selected, work, data, parameter, lastDraw=-1;
 let starting=false;
 
@@ -34,7 +34,7 @@ function updateTheme() {
 }
 
 function updateScore() {
-  data=score(work,parameter);
+  data=score(work,parameter,ui.arrangement.value);
   ui.seek.max=data.length-1;
   ui["parameter-value"].textContent=parameter??"";
 }
@@ -62,6 +62,8 @@ function select(index) {
   selected=(index+works.length)%works.length;
   work=works[selected];
   ui.title.textContent=work.name;
+  ui["background"].hidden=work.mode!=="coffee";
+  ui.art.setAttribute("aria-label",work.mode==="coffee"?"Coffee surface with cream ribbons, a moving tracer and an off-center fixed point":"Mathematical structure with current sample highlighted");
   ui.discipline.textContent=work.subject;
   ui.description.textContent=work.description;
   ui.equation.textContent=work.equation;
@@ -118,11 +120,13 @@ ui.parameter.oninput=()=>reposition(Math.floor(player.cursor),()=>{
   parameter=Number(ui.parameter.value);
   updateScore();
 });
+ui.arrangement.onchange=()=>reposition(Math.floor(player.cursor),updateScore);
 ui.reset.onclick=()=>reposition(0,()=>{
   ui.volume.value=.45;
   ui.speed.value=player.speed=1;
   ui.timbre.value="sine";
-  ui.voices.value=2;
+  ui.arrangement.value="ensemble";
+  ui.voices.value=3;
   if(work.parameter) ui.parameter.value=parameter=work.parameter[4];
   updateScore();
 });

@@ -45,32 +45,64 @@ export class Player {
     }
   }
 
-  note(note,at,{volume,timbre,voices}) {
-    const ctx=this.context, length=this.duration/this.speed;
-    const tones=[1,1.5,2].slice(0,voices);
-    for(const [i,ratio] of tones.entries()) {
-      const osc=ctx.createOscillator(), gain=ctx.createGain(), pan=ctx.createStereoPanner();
-      if(note.harmonics && timbre==="sine") {
-        const coefficients=new Float32Array(note.harmonics.at(-1)+1);
-        for(const harmonic of note.harmonics) coefficients[harmonic]=1/harmonic;
-        osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(coefficients.length), coefficients));
-      } else osc.type=timbre;
-      osc.frequency.value=note.hz*ratio;
-      pan.pan.value=note.pan??0;
-      gain.gain.setValueAtTime(0,at);
-      gain.gain.linearRampToValueAtTime(volume*(i ? .055 : .15),at+.015);
-      gain.gain.linearRampToValueAtTime(0,at+length*.95);
-      osc.connect(gain).connect(pan).connect(ctx.destination);
-      const voice={osc,gain};
-      this.scheduled.add(voice);
-      osc.onended=()=>{
-        this.scheduled.delete(voice);
-        osc.disconnect();
-        gain.disconnect();
-        pan.disconnect();
-      };
-      osc.start(at);
-      osc.stop(at+length);
+  note(note,at,{volume,timbre,voices,arrangement}) {
+    const length=this.duration/this.speed;
+    const ensemble=arrangement==="ensemble";
+    const dark=note.harmonics===undefined && note.progress!==undefined;
+    const phrase=[0,5,9,7][Math.floor(note.bar/2)%4];
+    this.voice({
+      at,hz:note.hz,length:length*(ensemble&&note.beat===3?1.35:.9),
+      peak:volume*(ensemble?[.18,.087,.135,.065][note.beat]:.15),
+      type:timbre,pan:note.pan??0,harmonics:note.harmonics
+    });
+    if(!ensemble) {
+      for(const ratio of [1.5,2].slice(0,voices-1)) {
+        this.voice({at,hz:note.hz*ratio,length:length*.95,peak:volume*.055,type:timbre});
+      }
+      return;
     }
+    if(voices>1 && note.beat%2===0) {
+      const bass=65.406*2**(phrase/12);
+      this.voice({at,hz:bass,length:length*1.85,peak:volume*(.12+.032*note.level),type:"triangle",attack:.035});
+    }
+    if(voices>2 && note.beat===0) {
+      for(const [i,offset] of [0,dark?3:4,7].entries()) {
+        this.voice({at,hz:130.81*2**((phrase+offset)/12),length:length*3.85,
+          peak:volume*.044,type:"sine",attack:.09,pan:(i-1)*.5});
+      }
+    }
+    if(voices>1 && (note.beat===0 || note.beat===2)) {
+      this.voice({at,hz:note.beat===0?96:630,endHz:note.beat===0?42:260,
+        length:length*.56,peak:volume*(note.beat===0?.13:.039),type:"sine",attack:.006,pan:note.beat===2?.4:0});
+    }
+  }
+
+  voice({at,hz,endHz,length,peak,type,pan:balance=0,harmonics,attack=.015}) {
+    const ctx=this.context;
+    const osc=ctx.createOscillator(), gain=ctx.createGain(), pan=ctx.createStereoPanner();
+    if(harmonics && type==="sine") {
+      const coefficients=new Float32Array(harmonics.at(-1)+1);
+      for(const harmonic of harmonics) coefficients[harmonic]=1/harmonic;
+      osc.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(coefficients.length),coefficients));
+    } else osc.type=type;
+    osc.frequency.setValueAtTime(hz,at);
+    if(endHz) osc.frequency.exponentialRampToValueAtTime(endHz,at+length*.85);
+    pan.pan.value=balance;
+    gain.gain.setValueAtTime(0,at);
+    const attackEnd=at+Math.min(attack,length*.4);
+    gain.gain.linearRampToValueAtTime(peak,attackEnd);
+    gain.gain.linearRampToValueAtTime(peak*.36,at+length*.62);
+    gain.gain.linearRampToValueAtTime(0,at+length);
+    osc.connect(gain).connect(pan).connect(ctx.destination);
+    const voice={osc,gain};
+    this.scheduled.add(voice);
+    osc.onended=()=>{
+      this.scheduled.delete(voice);
+      osc.disconnect();
+      gain.disconnect();
+      pan.disconnect();
+    };
+    osc.start(at);
+    osc.stop(at+length);
   }
 }
