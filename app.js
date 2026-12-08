@@ -9,7 +9,13 @@ import {configureScore,setupStudio,studioSettings,setSources,studioReadout} from
 import {exportComposition} from "./exports.js";
 
 const pureModes=new Set(["coffee","zeros","petals","fractal","threads","fourier","circle","lissajous"]);
-const works=[...originalWorks.map(work=>({...work,collection:pureModes.has(work.mode)?"pure":"physics"})),...expansion].sort((a,b)=>Number(a.collection==="physics")-Number(b.collection==="physics"));
+const allWorks=[...originalWorks.map(work=>({...work,collection:pureModes.has(work.mode)?"pure":"physics"})),...expansion];
+const collections={
+  pure:{title:"Pure Mathematics",path:"/"},
+  physics:{title:"Mathematical Physics",path:"/physics"}
+};
+const currentCollection=()=>location.pathname.replace(/\/$/,"")==="/physics"?"physics":"pure";
+let collection,works;
 const byId=id=>document.getElementById(id);
 const ui=Object.fromEntries(["length-form","length","duration","fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
@@ -187,21 +193,24 @@ function renderParameters() {
   }));
 }
 
-for(const [collection,title] of [["pure","Pure mathematics"],["physics","Mathematical physics"]]) {
-  const group=document.createElement("div");
-  group.className="catalog-group";
-  const heading=document.createElement("h3");
-  heading.textContent=title;
-  group.append(heading);
-  works.forEach((item,i)=>{
-    if(item.collection!==collection) return;
+function showCollection(name) {
+  collection=name;
+  const {title}=collections[name];
+  works=allWorks.filter(work=>work.collection===name);
+  byId("collection-title").textContent=title;
+  document.title=`${title} | The Music of Math`;
+  for(const key of Object.keys(collections)) {
+    const link=byId(`${key}-page`);
+    if(key===name) link.setAttribute("aria-current","page");
+    else link.removeAttribute("aria-current");
+  }
+  ui.catalog.replaceChildren(...works.map((item,i)=>{
     const button=document.createElement("button");
     button.dataset.index=i;
     button.textContent=item.name;
     button.onclick=()=>select(i);
-    group.append(button);
-  });
-  ui.catalog.append(group);
+    return button;
+  }));
 }
 
 function getConfig() {
@@ -214,9 +223,13 @@ function getConfig() {
 
 function applyConfig(config) {
   if(!config||typeof config!=="object") return;
-  const index=works.findIndex(entry=>entry.mode===config.mode);
-  if(index<0) return;
-  select(index);
+  const target=allWorks.find(entry=>entry.mode===config.mode);
+  if(!target) return;
+  if(target.collection!==collection) {
+    history.pushState(null,"",collections[target.collection].path);
+    showCollection(target.collection);
+  }
+  select(works.indexOf(target));
   const nextLength=Math.max(minSamples,Math.min(maxSamples,Math.round(Number(config.length)||defaultLength())));
   lengths.set(work,nextLength);
   ui.length.value=nextLength;
@@ -414,7 +427,15 @@ document.addEventListener("keydown",event=>{
     toggle();
   }
 });
+showCollection(currentCollection());
 select(0);
+window.addEventListener("popstate",()=>{
+  const name=currentCollection();
+  if(name!==collection) {
+    showCollection(name);
+    select(0);
+  }
+});
 document.fonts.ready.then(()=>draw(true));
 new ResizeObserver(()=>draw(true)).observe(ui.art);
 

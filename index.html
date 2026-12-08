@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="An interactive collection of mathematical structures, drawn and played.">
 <title>The Music of Math</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
 </head>
 <body>
-<header><a href="./">The Music of Math</a></header>
+<header>
+<a class="site-title" href="/">The Music of Math</a>
+<nav class="collection-nav" aria-label="Collections">
+<a id="pure-page" href="/">Pure Mathematics</a>
+<a id="physics-page" href="/physics">Mathematical Physics</a>
+</nav>
+</header>
 <div class="exhibition">
-<aside><h2>Compositions</h2><nav id="catalog" aria-label="Compositions"></nav></aside>
+<aside><h2 id="collection-title">Pure Mathematics</h2><nav id="catalog" aria-label="Compositions"></nav></aside>
 <main id="exhibit">
 <section class="intro" aria-labelledby="title"><p id="discipline"></p><h1 id="title"></h1><p id="description"></p></section>
 <section class="artwork" aria-label="Mathematical visualization">

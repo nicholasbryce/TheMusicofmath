@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/physics", "destination": "/index.html" }
+  ]
+}
