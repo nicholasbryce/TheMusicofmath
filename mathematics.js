@@ -1,3 +1,4 @@
+import {life} from "./life.js";
 import {zeros} from "./zeta-zeros.js";
 const tau = Math.PI * 2;
 const prime = n => n > 1 && Array.from({length: Math.floor(Math.sqrt(n)) - 1}, (_, i) => i + 2).every(d => n % d);
@@ -25,24 +26,6 @@ function lorenz(rho,length) {
     });
     const [x,y,z]=state;
     return point(...trace.at(-1),z,`x ${x.toFixed(2)}   y ${y.toFixed(2)}   z ${z.toFixed(2)}`,{trace,pan:Math.tanh(x/13)});
-  });
-}
-
-function life(_,length) {
-  const size=29;
-  let cells = new Set([[1,0],[2,1],[0,2],[1,2],[2,2],[12,13],[13,13],[14,13],[20,20],[21,20],[20,21],[21,21]].map(([x,y])=>y*size+x));
-  return series(length,i=>{
-    const frame = [...cells].map(id=>[id%size,Math.floor(id/size)]);
-    const neighbors = new Map();
-    for(const [x,y] of frame) {
-      for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
-        if(!dx&&!dy) continue;
-        const id=((y+dy+size)%size)*size+(x+dx+size)%size;
-        neighbors.set(id,(neighbors.get(id)??0)+1);
-      }
-    }
-    cells=new Set([...neighbors].filter(([id,n])=>n===3||(n===2&&cells.has(id))).map(([id])=>id));
-    return point(i,frame.length,frame.length,`Generation ${i}   Population ${frame.length}`,{frame});
   });
 }
 
@@ -100,7 +83,7 @@ export const works = [
       return point(t,y,y,`θ ${t.toFixed(2)} rad   f(θ) ${y.toFixed(3)}`,{harmonics});
     });
   }},
-  {name:"Emergence",subject:"Conway’s Game of Life",color:"#58702e",mode:"life",description:"Patterns grow and move on a wrapping grid. The number of living cells shapes the pitch of each generation.",equation:"B3/S23   //   Birth at 3, survival at 2 or 3",metric:"Living cells",generate:life},
+  {name:"Emergence",subject:"Conway’s Game of Life",color:"#58702e",mode:"life",description:"Watch randomly seeded colonies collide across a wrapping grid. Each generation’s births and deaths shape the sound.",equation:"B3/S23   //   Birth at 3, survival at 2 or 3",metric:"Cell turnover (births + deaths)",generate:life},
   {name:"Unity",subject:"Euler’s identity",color:"#6b5195",mode:"circle",description:"Travel around the unit circle. The imaginary part shapes pitch, and at π the trajectory reaches −1 on the real axis.",equation:"eⁱᶿ = cos θ + i sin θ   ·   e⁽ⁱπ⁾ + 1 = 0",metric:"Imaginary component",generate:(_,length)=>series(length,(i,t)=>point(Math.cos(t),Math.sin(t),Math.sin(t),`θ ${(t/Math.PI).toFixed(2)}π   Re ${Math.cos(t).toFixed(2)}   Im ${Math.sin(t).toFixed(2)}`))},
   {name:"Geometric Harmony",subject:"Lissajous curves",color:"#3c6592",mode:"lissajous",description:"Two perpendicular oscillations draw a single curve. Change their frequency ratio and listen as its pattern changes.",equation:"x = sin(aθ + π/3)   y = sin(2θ)",metric:"Horizontal component",parameter:["Horizontal frequency a",1,8,1,3],generate:(a,length)=>series(length,(i,t)=>point(Math.sin(a*t+Math.PI/3),Math.sin(2*t),Math.sin(a*t+Math.PI/3),`θ ${t.toFixed(2)} rad   x ${Math.sin(a*t+Math.PI/3).toFixed(3)}`))},
   {name:"Bifurcation",subject:"Logistic map",color:"#963f35",mode:"bifurcation",description:"The logistic map settles into one value, cycles, or chaos as growth increases. Choose a growth rate to hear its orbit.",equation:"xₙ₊₁ = rxₙ(1 − xₙ)",metric:"Orbit value xₙ",parameter:["Growth rate r",2.5,4,.01,3.83],generate:(r,length)=>{

@@ -28,6 +28,15 @@ let customPath, drawing;
 const extrasByWork=new Map();
 let extras={};
 let comparisonData;
+let lifeSeed;
+let lifeFinished=false;
+const usedLifeSeeds=new Set();
+function newLifeSeed() {
+  do {lifeSeed=crypto.getRandomValues(new Uint32Array(1))[0];}
+  while(usedLifeSeeds.has(lifeSeed));
+  usedLifeSeeds.add(lifeSeed);
+  lifeFinished=false;
+}
 const lengths=new Map();
 const defaultLength=()=>work.defaultSamples??defaultSamples;
 const sampleCount=()=>lengths.get(work)??defaultLength();
@@ -70,7 +79,9 @@ function draw(force=false) {
 function updateScore() {
   const fractal=work.mode==="fractal";
   const path=ui.route.value==="custom"?customPath:routes[ui.route.value];
-  const raw=fractal?fractalTrack(path,parameter,ui.mapping.value,sampleCount()):work.extra?work.generate(parameter,sampleCount(),extras):undefined;
+  const isLife=work.mode==="life";
+  const raw=isLife?work.generate(parameter,sampleCount(),{seed:lifeSeed,sparks:byId("life-sparks").checked}):fractal?fractalTrack(path,parameter,ui.mapping.value,sampleCount()):work.extra?work.generate(parameter,sampleCount(),extras):undefined;
+  if(isLife) byId("life-seed").textContent=`Seed ${lifeSeed}`;
   const scored=score(work,parameter,ui.arrangement.value,sampleCount(),raw);
   setSources(scored);
   data=configureScore(scored,ui.arrangement.value,studioSettings());
@@ -117,6 +128,9 @@ function select(index) {
   drawing=undefined;
   selected=(index+works.length)%works.length;
   work=works[selected];
+  const isLife=work.mode==="life";
+  byId("life-controls").hidden=!isLife;
+  if(isLife) newLifeSeed();
   ui.length.value=sampleCount();
   extras=extrasByWork.get(work)??Object.fromEntries((work.extra??[]).map(([id,,,,,value])=>[id,value]));
   extrasByWork.set(work,extras);
@@ -162,7 +176,8 @@ function toggle() {
     player.stop(Math.min(data.length-1,Math.floor(player.cursor)));
     transport();
   } else {
-    if(player.position>=data.length-1) player.stop(0);
+    if(work.mode==="life"&&lifeFinished) reposition(0,()=>{newLifeSeed();updateScore();});
+    else if(player.position>=data.length-1) player.stop(0);
     void start();
   }
 }
@@ -217,7 +232,8 @@ function getConfig() {
   return {
     mode:work.mode,length:sampleCount(),parameter,extras:{...extras},arrangement:ui.arrangement.value,
     volume:Number(ui.volume.value),speed:player.speed,loop:player.loop,
-    path:customPath,route:ui.route.value,mapping:ui.mapping.value
+    path:customPath,route:ui.route.value,mapping:ui.mapping.value,
+    ...(work.mode==="life"?{lifeSeed,lifeSparks:byId("life-sparks").checked}:{})
   };
 }
 
@@ -230,6 +246,11 @@ function applyConfig(config) {
     showCollection(target.collection);
   }
   select(works.indexOf(target));
+  if(work.mode==="life"&&Number.isInteger(config.lifeSeed)&&config.lifeSeed>=0&&config.lifeSeed<=0xffffffff) {
+    lifeSeed=config.lifeSeed;
+    usedLifeSeeds.add(lifeSeed);
+    byId("life-sparks").checked=config.lifeSparks!==false;
+  }
   const nextLength=Math.max(minSamples,Math.min(maxSamples,Math.round(Number(config.length)||defaultLength())));
   lengths.set(work,nextLength);
   ui.length.value=nextLength;
@@ -281,6 +302,7 @@ ui["length-form"].onsubmit=event=>{
   const length=ui.length.valueAsNumber;
   if(length===sampleCount()) return;
   reposition(Math.min(length-1,Math.floor(player.cursor)),()=>{
+    lifeFinished=false;
     lengths.set(work,length);
     updateScore();
   });
@@ -292,14 +314,16 @@ byId("alt-parameter").onchange=()=>{
   input.value=min+Math.round((Math.max(min,Math.min(max,value))-min)/step)*step;
   if(byId("compare").checked) reposition(Math.floor(player.cursor),updateScore);
 };
-ui.restart.onclick=()=>reposition(0);
+ui.restart.onclick=()=>{lifeFinished=false;reposition(0);};
+byId("life-new").onclick=()=>reposition(0,()=>{newLifeSeed();updateScore();});
+byId("life-sparks").onchange=()=>reposition(Math.floor(player.cursor),()=>{lifeFinished=false;updateScore();});
 ui.loop.onclick=()=>reposition(Math.min(data.length-1,Math.floor(player.cursor)),()=>{
   player.loop=!player.loop;
   ui.loop.setAttribute("aria-pressed",String(player.loop));
 });
 ui.previous.onclick=()=>select(selected-1);
 ui.next.onclick=()=>select(selected+1);
-ui.seek.oninput=()=>reposition(Number(ui.seek.value));
+ui.seek.oninput=()=>{lifeFinished=false;reposition(Number(ui.seek.value));};
 ui.speed.onchange=()=>reposition(Math.floor(player.cursor),()=>{player.speed=Number(ui.speed.value);});
 ui.parameter.oninput=()=>reposition(Math.floor(player.cursor),()=>{
   parameter=Number(ui.parameter.value);
@@ -468,6 +492,7 @@ function tick(time) {
   if(player.playing) {
     if(player.cursor>=data.length) {
       player.stop(data.length-1);
+      if(work.mode==="life") lifeFinished=true;
       transport();
     } else player.schedule(data,settings());
     draw();

@@ -172,22 +172,25 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     return;
   }
   if(mode==="life") {
-    const size=Math.min(width,height)/32;
-    const left=(width-size*29)/2, top=(height-size*29)/2;
-    ctx.fillStyle="#24352e";
-    ctx.fillRect(left,top,size*29,size*29);
-    for(let age=Math.min(6,index);age>=0;age--) {
-      ctx.fillStyle=age===0?"#e1f1ad":"#9fbb82";
-      ctx.globalAlpha=age===0?1:.09+(6-age)*.06;
-      for(const [x,y] of data[index-age].frame) {
-        ctx.beginPath();
-        ctx.roundRect(left+x*size+.5,top+y*size+.5,size-1,size-1,[size*.32]);
-        ctx.fill();
-      }
+    const {size:side}=active;
+    const size=Math.min(width,height)/(side+7);
+    const left=(width-size*side)/2, top=(height-size*side)/2;
+    ctx.fillStyle="#1c302b";
+    ctx.fillRect(left,top,size*side,size*side);
+    const drawCell=id=>ctx.fillRect(left+(id%side)*size+.3,top+Math.floor(id/side)*size+.3,size-.6,size-.6);
+    for(let age=Math.min(4,index);age>=1;age--) {
+      ctx.fillStyle="#5daca0";
+      ctx.globalAlpha=.08+(4-age)*.09;
+      for(const id of data[index-age].frame) drawCell(id);
     }
     ctx.globalAlpha=1;
+    ctx.fillStyle="#b4d7a0";
+    for(const id of active.frame) drawCell(id);
+    ctx.fillStyle="#ffe1a1";
+    for(const id of active.bornCells) drawCell(id);
     ctx.fillStyle=accent;
-    ctx.fillText(`GENERATION ${index}`,left,top+size*29+12);
+    ctx.fillText(`GENERATION ${active.generation}`,left,top+size*side+15);
+    if(active.added) ctx.fillText(`SPARK +${active.added}`,left,top-7);
     return;
   }
 

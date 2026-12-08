@@ -41,6 +41,11 @@
 <button type="submit">Apply</button>
 <output id="duration" aria-label="Total playback duration"></output>
 </form>
+<div id="life-controls" class="length-form" hidden>
+<button id="life-new" type="button">New run</button>
+<label><input id="life-sparks" type="checkbox" checked> Keep evolving</label>
+<output id="life-seed"></output>
+</div>
 <div class="settings essential-controls"><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label><label>Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label id="parameter-row"><span id="parameter-label"></span> <output id="parameter-value"></output><input id="parameter" type="range"></label><label>Listening preset <select id="curated"><option value="">Choose a preset</option><option value="fidelity">Mathematical Purity</option><option value="ambient">Celestial Ambient</option><option value="piano">Minimalist Piano</option><option value="experimental">Experimental Electronics</option></select></label></div>
 <p id="audio-error" role="status" hidden></p>
 <section id="comparison-panel" class="analysis" aria-labelledby="comparison-title" hidden>

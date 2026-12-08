@@ -31,7 +31,7 @@ const options={
   rhythm:["all","euclidean","crossing","extrema"],filter:["lowpass","highpass","bandpass"]
 };
 const destinations={pitch:["Pitch (Hz)",30,4000,110,880],gain:["Amplitude",0,1,.1,.8],duration:["Note length (×)",.1,3,.25,1.5],pan:["Stereo position",-1,1,-1,1],cutoff:["Filter cutoff (Hz)",100,8000,180,4600],resonance:["Resonance",.1,8,.2,5],fm:["FM depth",0,1,0,.75],attack:["Attack (s)",.005,.3,.01,.18],reverb:["Reverb",0,.5,0,.45]};
-const signalLabels={value:"Primary chart value",x:"X",y:"Y",z:"Z",phase:"Phase",velocity:"Display-plane speed",orientation:"Orientation",edge:"Edge length",kind:"Tile type",curvature:"Curvature",radius:"Radius",depth:"Recursion depth",bit:"Binary state",energy:"Energy",flux:"Magnetic flux",rotation:"Rotation number",concentration:"Concentration B",reaction:"Reaction rate",gradient:"Local gradient",sync:"Coherence",frequency:"Natural frequency",progress:"Stir progress"};
+const signalLabels={value:"Primary chart value",x:"X",y:"Y",z:"Z",phase:"Phase",velocity:"Display-plane speed",orientation:"Orientation",edge:"Edge length",kind:"Tile type",curvature:"Curvature",radius:"Radius",depth:"Recursion depth",bit:"Binary state",energy:"Energy",flux:"Magnetic flux",rotation:"Rotation number",concentration:"Concentration B",reaction:"Reaction rate",gradient:"Local gradient",sync:"Coherence",frequency:"Natural frequency",progress:"Stir progress",population:"Living cells",births:"Births",deaths:"Deaths",activity:"Cell turnover",added:"Spark cells added"};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const number=(value,a,b,fallback)=>Number.isFinite(Number(value))?clamp(Number(value),a,b):fallback;
 const choose=(value,list)=>list.includes(value)?value:list[0];
