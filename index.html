@@ -12,13 +12,18 @@
 <script type="module" src="./app.js"></script>
 </head>
 <body>
-<header><a href="./">The Music of Math</a><button id="theme" type="button" aria-pressed="false">Dark mode</button></header>
+<header><a href="./">The Music of Math</a></header>
 <div class="exhibition">
 <aside><h2>Compositions</h2><nav id="catalog" aria-label="Compositions"></nav></aside>
 <main id="exhibit">
 <section class="intro" aria-labelledby="title"><p id="discipline"></p><h1 id="title"></h1><p id="description"></p></section>
 <section class="artwork" aria-label="Mathematical visualization">
 <div class="art-head"><span id="equation"></span><button id="immersive" type="button">Fullscreen ↗</button></div>
+<div id="fractal-tools" class="fractal-tools" hidden>
+<label>Path <select id="route"><option value="boundary">Along the boundary</option><option value="interior">Through the center</option><option value="orbit">Around the set</option><option value="custom" disabled>My drawing</option></select></label>
+<label>Pitch from <select id="mapping"><option value="escape">Escape time</option><option value="radius">Final orbit radius</option><option value="height">Vertical position</option></select></label>
+<p id="mapping-hint">Drag across the fractal to draw your own path.</p>
+</div>
 <canvas id="art" role="img" aria-label="Mathematical structure with current sample highlighted"></canvas>
 <div class="art-foot"><span id="coords"></span><span id="frequency"></span></div>
 </section>
@@ -28,6 +33,7 @@
 <button id="previous" type="button" aria-label="Previous composition">←</button><button id="next" type="button" aria-label="Next composition">→</button>
 </section>
 <p id="audio-error" role="status" hidden></p>
+<section id="guide" class="guide" aria-labelledby="guide-title"><h2 id="guide-title">What you’re seeing</h2><p id="guide-copy"></p><a id="guide-link"></a></section>
 <section class="analysis" aria-label="Analysis"><h2 id="chart-label">Sample values</h2><canvas id="chart" role="img" aria-labelledby="chart-label"></canvas></section>
 <details><summary>Sound and mathematics</summary><div class="settings">
 <label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label>

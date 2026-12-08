@@ -1,14 +1,22 @@
 import {works,score} from "./mathematics.js";
+import {fractalPlane,fractalTrack,routes} from "./fractal.js";
+import {guides} from "./guides.js";
 import {Player} from "./audio.js";
 import {artwork,chart} from "./art.js";
 
 const byId=id=>document.getElementById(id);
-const ui=Object.fromEntries(["theme","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
+const ui=Object.fromEntries(["fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
 const cache={};
 const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value});
 let selected, work, data, parameter, lastDraw=-1;
 let starting=false;
+let customPath, drawing;
+const mappings={
+  escape:["Escape iterations (capped)","Slower escapes play higher notes."],
+  radius:["Final orbit radius (capped at 4)","A larger final distance from the origin plays a higher note."],
+  height:["Imaginary coordinate","Points higher on the page play higher notes."]
+};
 
 function draw(force=false) {
   const index=Math.max(0,Math.min(data.length-1,Math.floor(player.cursor+1e-6)));
@@ -16,7 +24,7 @@ function draw(force=false) {
   lastDraw=index;
   const colors=getComputedStyle(document.body);
   const palette={accent:colors.getPropertyValue("--accent").trim(),grid:colors.getPropertyValue("--grid").trim(),paper:colors.getPropertyValue("--paper").trim()};
-  artwork(ui.art,work,data,index,parameter,palette,cache);
+  artwork(ui.art,work,data,index,parameter,palette,cache,drawing?.points);
   if(!document.fullscreenElement) chart(ui.chart,data,index,palette);
   ui.coords.textContent=data[index].label;
   ui.frequency.textContent=`${data[index].hz.toFixed(1)} Hz`;
@@ -25,16 +33,16 @@ function draw(force=false) {
   ui.position.textContent=`${index+1} / ${data.length}`;
 }
 
-function updateTheme() {
-  const dark=document.body.classList.contains("dark");
-  document.body.style.setProperty("--accent",dark?work.bright:work.color);
-  ui.theme.setAttribute("aria-pressed",String(dark));
-  ui.theme.textContent=dark?"Light mode":"Dark mode";
-  draw(true);
-}
-
 function updateScore() {
-  data=score(work,parameter,ui.arrangement.value);
+  const fractal=work.mode==="fractal";
+  const path=ui.route.value==="custom"?customPath:routes[ui.route.value];
+  const raw=fractal?fractalTrack(path,parameter,ui.mapping.value):undefined;
+  data=score(work,parameter,ui.arrangement.value,raw);
+  if(fractal) {
+    const [metric,hint]=mappings[ui.mapping.value];
+    ui["chart-label"].textContent=metric;
+    ui["mapping-hint"].textContent=`Drag to draw a path, then press Play. ${hint}`;
+  }
   ui.seek.max=data.length-1;
   ui["parameter-value"].textContent=parameter??"";
 }
@@ -59,6 +67,7 @@ async function start() {
 
 function select(index) {
   player.stop(0);
+  drawing=undefined;
   selected=(index+works.length)%works.length;
   work=works[selected];
   ui.title.textContent=work.name;
@@ -66,6 +75,15 @@ function select(index) {
   ui.art.setAttribute("aria-label",work.mode==="coffee"?"Coffee surface with cream ribbons, a moving tracer and an off-center fixed point":"Mathematical structure with current sample highlighted");
   ui.discipline.textContent=work.subject;
   ui.description.textContent=work.description;
+  const [copy,source,url]=guides[work.mode];
+  ui["guide-copy"].textContent=copy;
+  ui["guide-link"].textContent=source;
+  ui["guide-link"].href=url;
+  const fractal=work.mode==="fractal";
+  ui["fractal-tools"].hidden=!fractal;
+  ui.art.classList.toggle("draw-mode",fractal);
+  if(fractal) ui.art.setAttribute("aria-label","Interactive Mandelbrot set. Drag to draw, or choose a preset path above.");
+  document.body.style.setProperty("--accent",work.color);
   ui.equation.textContent=work.equation;
   ui["chart-label"].textContent=work.metric;
   ui["parameter-row"].hidden=!work.parameter;
@@ -78,7 +96,7 @@ function select(index) {
   }
   for(const [i,button] of Array.from(ui.catalog.children).entries()) button.setAttribute("aria-current",String(i===selected));
   updateScore();
-  updateTheme();
+  draw(true);
   transport();
 }
 
@@ -130,10 +148,52 @@ ui.reset.onclick=()=>reposition(0,()=>{
   if(work.parameter) ui.parameter.value=parameter=work.parameter[4];
   updateScore();
 });
-ui.theme.onclick=()=>{
-  document.body.classList.toggle("dark");
-  updateTheme();
+ui.route.onchange=()=>reposition(0,updateScore);
+ui.mapping.onchange=()=>reposition(Math.floor(player.cursor),updateScore);
+
+function pathPoint(event) {
+  const rect=ui.art.getBoundingClientRect();
+  return fractalPlane(rect.width,rect.height).point(event.clientX-rect.left,event.clientY-rect.top);
+}
+
+ui.art.onpointerdown=event=>{
+  if(work.mode!=="fractal"||drawing||event.button!==0) return;
+  player.stop(Math.floor(player.cursor));
+  transport();
+  ui.art.setPointerCapture(event.pointerId);
+  drawing={id:event.pointerId,points:[pathPoint(event)]};
+  draw(true);
 };
+ui.art.onpointermove=event=>{
+  if(drawing?.id!==event.pointerId) return;
+  const next=pathPoint(event), last=drawing.points.at(-1);
+  if(Math.hypot(next[0]-last[0],next[1]-last[1])<.01) return;
+  drawing.points.push(next);
+  draw(true);
+};
+ui.art.onpointerup=event=>{
+  if(drawing?.id!==event.pointerId) return;
+  const points=drawing.points;
+  const next=pathPoint(event), last=points.at(-1);
+  if(Math.hypot(next[0]-last[0],next[1]-last[1])>=.01) points.push(next);
+  drawing=undefined;
+  if(points.length<2) {
+    draw(true);
+    return;
+  }
+  customPath=points;
+  ui.route.querySelector('[value="custom"]').disabled=false;
+  ui.route.value="custom";
+  reposition(0,updateScore);
+};
+const cancelDrawing=()=>{
+  if(!drawing) return;
+  drawing=undefined;
+  draw(true);
+};
+ui.art.onpointercancel=cancelDrawing;
+ui.art.onlostpointercapture=cancelDrawing;
+
 ui.immersive.onclick=async()=>{
   try {
     if(document.fullscreenElement) await document.exitFullscreen();

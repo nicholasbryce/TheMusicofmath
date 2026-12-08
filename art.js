@@ -1,4 +1,5 @@
 import {escape,stir} from "./mathematics.js";
+import {fractalPlane} from "./fractal.js";
 
 function surface(canvas) {
   const {width,height}=canvas.getBoundingClientRect();
@@ -80,115 +81,266 @@ function coffee(ctx,width,height,progress,strength) {
   line(ctx,[[.26,-.061],[.26,.061]]);
 }
 
-export function artwork(canvas,work,data,index,parameter,colors,cache) {
+function framedLayer(canvas,cache,key,paint) {
+  if(cache.key!==key) {
+    const layer=document.createElement("canvas");
+    layer.width=canvas.width;
+    layer.height=canvas.height;
+    const layerCtx=layer.getContext("2d");
+    layerCtx.scale(layer.width/canvas.clientWidth,layer.height/canvas.clientHeight);
+    paint(layerCtx);
+    cache.key=key;
+    cache.layer=layer;
+  }
+  return cache.layer;
+}
+
+function mandelbrot(canvas,ctx,width,height,limit,data,index,cache,preview) {
+  const plane=fractalPlane(width,height);
+  const {pixel,left,right,top,bottom,scale}=plane;
+  const [x0,y0]=pixel(left,top);
+  const w=(right-left)*scale, h=(top-bottom)*scale;
+  const key=["fractal",canvas.width,canvas.height,limit].join("/");
+  const image=framedLayer(canvas,cache,key,layer=>{
+    const resolution=330, rows=Math.ceil(resolution*h/w);
+    const source=document.createElement("canvas");
+    source.width=resolution;
+    source.height=rows;
+    const bitmap=source.getContext("2d");
+    const pixels=bitmap.createImageData(resolution,rows);
+    for(let j=0;j<rows;j++) for(let i=0;i<resolution;i++) {
+      const x=left+(right-left)*(i+.5)/resolution;
+      const y=top-(top-bottom)*(j+.5)/rows;
+      const n=escape(x,y,limit,true);
+      const band=.5+.5*Math.cos(3.2*Math.sqrt(Math.max(0,n)));
+      const glow=Math.min(1,Math.max(0,n)/15);
+      const k=(j*resolution+i)*4;
+      const inside=n>=limit;
+      pixels.data[k]=inside?71:26+glow*(102+band*110);
+      pixels.data[k+1]=inside?19:27+glow*(27+band*94);
+      pixels.data[k+2]=inside?40:48+glow*(32+band*45);
+      pixels.data[k+3]=255;
+    }
+    bitmap.putImageData(pixels,0,0);
+    layer.drawImage(source,x0,y0,w,h);
+  });
+  ctx.drawImage(image,0,0,width,height);
+  ctx.strokeStyle="#eadbce88";
+  ctx.setLineDash([3,5]);
+  line(ctx,[pixel(left,0),pixel(right,0)]);
+  line(ctx,[pixel(0,bottom),pixel(0,top)]);
+  ctx.setLineDash([]);
+  ctx.lineJoin=ctx.lineCap="round";
+  const path=preview??data.map(p=>[p.x,p.y]);
+  const coords=path.map(p=>pixel(...p));
+  ctx.lineWidth=4;
+  ctx.strokeStyle="#1b1027";
+  line(ctx,coords);
+  ctx.lineWidth=1.5;
+  ctx.strokeStyle="#fff4ddac";
+  line(ctx,coords);
+  if(!preview) {
+    ctx.strokeStyle="#ffc172";
+    line(ctx,coords.slice(0,index+1));
+  }
+  ctx.fillStyle="#fff1d2";
+  dot(ctx,...(preview?coords.at(-1):coords[index]),4.5);
+  ctx.font="10px monospace";
+  ctx.fillText("Re(c)",x0+w-36,pixel(0,0)[1]-6);
+  ctx.fillText("Im(c)",pixel(0,0)[0]+6,y0+14);
+}
+
+export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
   const {ctx,width,height}=surface(canvas);
   const {accent,grid,paper}=colors;
-  if(work.mode==="coffee") {
-    coffee(ctx,width,height,data[index].progress,parameter);
-    return;
-  }
-  ctx.strokeStyle=grid;
-  if(["line","circle","zeros","bifurcation"].includes(work.mode)) {
-    line(ctx,[[width/2,12],[width/2,height-12]]);
-    line(ctx,[[12,height/2],[width-12,height/2]]);
-  }
   const active=data[index];
-  if(work.mode==="life") {
-    const size=Math.floor(Math.min(width,height)/31);
-    const left=(width-size*29)/2, top=(height-size*29)/2;
+  const mode=work.mode;
+  ctx.font="11px monospace";
+  ctx.lineCap="round";
+  if(mode==="coffee") {
+    ctx.save();
+    coffee(ctx,width,height,active.progress,parameter);
+    ctx.restore();
     ctx.fillStyle=accent;
-    for(const [x,y] of active.frame) ctx.fillRect(left+x*size,top+y*size,size-1,size-1);
+    ctx.fillText("SURFACE TRACE",13,21);
+    ctx.fillText(`${Math.round(active.progress*100)}% STIRRED`,13,height-13);
     return;
   }
+  if(mode==="fractal") {
+    mandelbrot(canvas,ctx,width,height,parameter,data,index,cache,preview);
+    return;
+  }
+  if(mode==="life") {
+    const size=Math.min(width,height)/32;
+    const left=(width-size*29)/2, top=(height-size*29)/2;
+    ctx.fillStyle="#24352e";
+    ctx.fillRect(left,top,size*29,size*29);
+    for(let age=Math.min(6,index);age>=0;age--) {
+      ctx.fillStyle=age===0?"#e1f1ad":"#9fbb82";
+      ctx.globalAlpha=age===0?1:.09+(6-age)*.06;
+      for(const [x,y] of data[index-age].frame) {
+        ctx.beginPath();
+        ctx.roundRect(left+x*size+.5,top+y*size+.5,size-1,size-1,[size*.32]);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha=1;
+    ctx.fillStyle=accent;
+    ctx.fillText(`GENERATION ${index}`,left,top+size*29+12);
+    return;
+  }
+
   const trace=data.flatMap(p=>p.trace??[[p.x,p.y]]);
   let xmin=Math.min(...trace.map(p=>p[0])), xmax=Math.max(...trace.map(p=>p[0]));
   let ymin=Math.min(...trace.map(p=>p[1])), ymax=Math.max(...trace.map(p=>p[1]));
-  if(work.mode==="fractal") [xmin,xmax,ymin,ymax]=[-2.25,1.05,-1.27,1.27];
-  if(work.mode==="bifurcation") [xmin,xmax,ymin,ymax]=[2.5,4,0,1];
-  if(work.mode==="zeros") [ymin,ymax]=[-1,1];
+  if(mode==="bifurcation") [xmin,xmax,ymin,ymax]=[2.5,4,0,1];
+  if(mode==="zeros") [ymin,ymax]=[-1,1];
+  if(mode==="fourier") [ymin,ymax]=[-1.45,1.45];
+  if(mode==="circle") [xmin,xmax,ymin,ymax]=[-1.2,1.2,-1.2,1.2];
   const dx=xmax-xmin||1, dy=ymax-ymin||1;
-  const sx=(width-48)/dx, sy=(height-38)/dy;
-  const fixed=["circle","petals","threads","fractal"].includes(work.mode);
+  const sx=(width-56)/dx, sy=(height-54)/dy;
+  const fixed=["circle","petals","threads","lissajous"].includes(mode);
   const scaleX=fixed?Math.min(sx,sy):sx, scaleY=fixed?Math.min(sx,sy):sy;
   const xy=(x,y)=>[width/2+(x-(xmin+xmax)/2)*scaleX,height/2-(y-(ymin+ymax)/2)*scaleY];
   ctx.fillStyle=ctx.strokeStyle=accent;
-  if(work.mode==="fractal" || work.mode==="bifurcation") {
-    const key=[width,height,accent,work.mode,parameter].join("/");
-    if(cache.key!==key) {
-      const layer=document.createElement("canvas");
-      layer.width=canvas.width;
-      layer.height=canvas.height;
-      const layerCtx=layer.getContext("2d");
-      layerCtx.scale(layer.width/width,layer.height/height);
-      layerCtx.fillStyle=accent;
-      if(work.mode==="fractal") {
-        const precision=175;
-        for(let i=0;i<precision;i++) for(let j=0;j<precision;j++) {
-          const x=xmin+dx*i/precision, y=ymin+dy*j/precision;
-          const n=escape(x,y,parameter,true);
-          if(n<3) continue;
-          const band=.5+.5*Math.cos(2.1*Math.sqrt(Math.max(0,n)));
-          layerCtx.fillStyle=n>=parameter?accent:`hsl(${23+36*band}, ${54+22*band}%, ${43+22*band}%)`;
-          layerCtx.globalAlpha=n>=parameter?.96:Math.min(.88,.21+(n/parameter)*.8);
-          layerCtx.fillRect(...xy(x,y),dx*scaleX/precision+.4,dy*scaleY/precision+.4);
-        }
-      } else {
-        layerCtx.globalAlpha=.36;
-        for(let i=0;i<420;i++) {
-          const r=2.5+1.5*i/419;
-          let x=.421;
-          for(let j=0;j<400;j++) {
-            x=r*x*(1-x);
-            if(j>=315) layerCtx.fillRect(...xy(r,x),1.2,1.2);
-          }
+
+  if(mode==="bifurcation") {
+    const key=["bifurcation",canvas.width,canvas.height].join("/");
+    const image=framedLayer(canvas,cache,key,layer=>{
+      for(let i=0;i<460;i++) {
+        const r=2.5+1.5*i/459;
+        layer.fillStyle=`hsl(${20+240*i/459} 55% 38%)`;
+        layer.globalAlpha=.31;
+        let x=.421;
+        for(let j=0;j<460;j++) {
+          x=r*x*(1-x);
+          if(j>=404) layer.fillRect(...xy(r,x),1.4,1.4);
         }
       }
-      cache.key=key;
-      cache.layer=layer;
-    }
-    ctx.drawImage(cache.layer,0,0,width,height);
-  } else if(work.mode==="zeros") {
+    });
+    ctx.drawImage(image,0,0,width,height);
+    ctx.fillStyle="#963f3522";
+    ctx.fillRect(xy(parameter,0)[0]-4,14,8,height-28);
+    ctx.fillStyle=accent;
+    ctx.fillText(`r = ${parameter.toFixed(2)}`,Math.min(xy(parameter,0)[0]+7,width-75),18);
+  } else if(mode==="zeros") {
     line(ctx,[xy(xmin,0),xy(xmax,0)]);
-    data.forEach(p=>line(ctx,[xy(p.x,-.12),xy(p.x,.12)]));
-  } else if(work.mode==="petals") {
+    for(let i=1;i<data.length;i++) {
+      const [x,y]=xy(data[i-1].x,0);
+      const [end]=xy(data[i].x,0);
+      const radius=(end-x)/2;
+      ctx.strokeStyle=i===index?"#b85538":accent;
+      ctx.globalAlpha=i===index?1:.25;
+      ctx.lineWidth=i===index?2.5:1.1;
+      ctx.beginPath();
+      ctx.ellipse(x+radius,y,radius,Math.min(radius*3.1,height*.3),0,Math.PI,2*Math.PI);
+      ctx.stroke();
+    }
+    ctx.globalAlpha=.7;
+    ctx.strokeStyle=accent;
+    ctx.lineWidth=1;
+    data.forEach(p=>line(ctx,[xy(p.x,-.08),xy(p.x,.08)]));
+    ctx.globalAlpha=1;
+    ctx.fillText("t  →",width-48,height/2+31);
+    ctx.fillText(`t = ${active.x.toFixed(3)}`,Math.min(xy(active.x,0)[0],width-91),height/2+50);
+  } else if(mode==="petals") {
+    for(const step of [8,13]) {
+      ctx.strokeStyle=step===8?"#ad6548":"#5f7973";
+      ctx.globalAlpha=.30;
+      for(let offset=0;offset<step;offset++) line(ctx,data.filter((_,i)=>i%step===offset).map(p=>xy(p.x,p.y)));
+    }
+    ctx.globalAlpha=.82;
+    ctx.strokeStyle="#a25132";
+    ctx.lineWidth=1.6;
+    const prev=data[Math.max(0,index-1)];
+    line(ctx,[xy(prev.x,prev.y),xy(0,0),xy(active.x,active.y)]);
     const [cx,cy]=xy(0,0);
-    ctx.lineWidth=1.25;
+    ctx.lineWidth=1.1;
     data.forEach((p,i)=>{
       const [x,y]=xy(p.x,p.y);
       const angle=Math.atan2(y-cy,x-cx);
-      ctx.globalAlpha=i===index?1:i<index?.45:.15;
+      ctx.strokeStyle=i===index?"#a25132":accent;
+      ctx.globalAlpha=i===index?1:i<index?.62:.32;
       ctx.beginPath();
-      ctx.ellipse(x,y,5+i*.055,2+i*.022,angle+.45,0,Math.PI*2);
+      ctx.ellipse(x,y,3+i*.048,1.8+i*.021,angle+.45,0,Math.PI*2);
       ctx.stroke();
     });
     ctx.globalAlpha=1;
-  } else if(work.mode==="threads") {
-    for(let gap=1;gap<=8;gap++) {
-      ctx.globalAlpha=.19;
-      line(ctx,data.filter((_,i)=>i%8===gap-1).map(p=>xy(p.x,p.y)));
+    ctx.fillText("GOLDEN ANGLE ≈ 137.5°",12,height-12);
+  } else if(mode==="threads") {
+    for(const [remainder,color] of [[1,"#906533"],[3,"#bf6a53"],[5,"#59808b"],[7,"#75669a"]]) {
+      ctx.globalAlpha=.38;
+      ctx.strokeStyle=color;
+      line(ctx,data.filter(p=>p.prime%8===remainder).map(p=>xy(p.x,p.y)));
     }
-    ctx.globalAlpha=.9;
-    ctx.lineWidth=1.7;
-    line(ctx,data.slice(Math.max(0,index-17),index+1).map(p=>xy(p.x,p.y)));
     ctx.globalAlpha=1;
-  } else {
-    if(work.mode==="circle") {
-      ctx.globalAlpha=.35;
-      line(ctx,[xy(-1.15,0),xy(1.15,0)]);
-      line(ctx,[xy(0,-1.15),xy(0,1.15)]);
+    ctx.strokeStyle=accent;
+    ctx.lineWidth=2;
+    line(ctx,data.slice(Math.max(0,index-1),index+1).map(p=>xy(p.x,p.y)));
+    ctx.fillText("PRIME RESIDUES MOD 8",12,height-12);
+  } else if(mode==="fourier") {
+    ctx.strokeStyle="#829b8f";
+    ctx.setLineDash([6,5]);
+    line(ctx,[xy(0,1),xy(Math.PI,1),xy(Math.PI,-1),xy(xmax,-1)]);
+    ctx.setLineDash([]);
+    ctx.globalAlpha=.28;
+    for(const k of active.harmonics) line(ctx,data.map(p=>xy(p.x,4*Math.sin(k*p.x)/(Math.PI*k))));
+    ctx.globalAlpha=1;
+    ctx.strokeStyle=accent;
+    ctx.lineWidth=2.5;
+    line(ctx,data.map(p=>xy(p.x,p.y)));
+    ctx.fillText(`${active.harmonics.length} ODD HARMONICS`,12,19);
+  } else if(mode==="lorenz") {
+    ctx.globalAlpha=.4;
+    for(let i=1;i<trace.length;i++) {
+      ctx.strokeStyle=trace[i][0]>0?"#7a476f":"#2b7f84";
+      line(ctx,[xy(...trace[i-1]),xy(...trace[i])]);
     }
-    ctx.globalAlpha=.36;
-    line(ctx,trace.map(p=>xy(...p)));
     ctx.globalAlpha=1;
-    ctx.lineWidth=1.6;
-    const trail=data.slice(Math.max(0,index-15),index+1).flatMap(p=>p.trace??[[p.x,p.y]]);
-    line(ctx,trail.map(p=>xy(...p)));
-    if(work.mode==="circle") line(ctx,[xy(0,0),xy(active.x,active.y)]);
+    ctx.strokeStyle=accent;
+    ctx.lineWidth=2.3;
+    line(ctx,data.slice(Math.max(0,index-7),index+1).flatMap(p=>p.trace).map(p=>xy(...p)));
+  } else if(mode==="circle") {
+    ctx.strokeStyle=grid;
+    line(ctx,[xy(-1.2,0),xy(1.2,0)]);
+    line(ctx,[xy(0,-1.2),xy(0,1.2)]);
+    ctx.strokeStyle=accent;
+    line(ctx,[...trace.map(p=>xy(...p)),xy(1,0)]);
+    ctx.lineWidth=2;
+    line(ctx,[xy(0,0),xy(active.x,active.y)]);
+    ctx.setLineDash([4,4]);
+    line(ctx,[xy(active.x,0),xy(active.x,active.y),xy(0,active.y)]);
+    ctx.setLineDash([]);
+    ctx.fillText("−1",...xy(-1.1,-.12));
+    ctx.fillText("Re",...xy(1.07,-.12));
+    ctx.fillText("Im",...xy(.06,1.14));
+  } else if(mode==="lissajous") {
+    const compact=width<540;
+    const position=(x,y)=>compact?[width*.5+x*width*.33,height*.36-y*height*.29]:[width*.35+x*width*.27,height*.5-y*height*.36];
+    const curve=data.map(p=>position(p.x,p.y));
+    ctx.globalAlpha=.44;
+    line(ctx,[...curve,curve[0]]);
+    ctx.globalAlpha=1;
+    ctx.lineWidth=2;
+    line(ctx,curve.slice(Math.max(0,index-18),index+1));
+    dot(ctx,...curve[index],5);
+    for(const [j,axis] of ["x","y"].entries()) {
+      const left=compact?24+j*(width/2-7):width*.69, span=compact?width/2-33:width*.28;
+      const mid=compact?height*.82:height*(.29+.41*j);
+      const amp=height*(compact?.09:.115);
+      ctx.strokeStyle=j?"#a26653":accent;
+      const points=data.map((p,i)=>[left+span*i/(data.length-1),mid-amp*p[axis]]);
+      line(ctx,points);
+      dot(ctx,...points[index],3);
+      ctx.fillText(`${axis}(θ)`,left,mid+amp+15);
+    }
+    return;
   }
+
   ctx.fillStyle=paper;
-  dot(ctx,...xy(active.x,active.y),8);
+  dot(ctx,...xy(active.x,active.y),7);
   ctx.fillStyle=accent;
-  dot(ctx,...xy(active.x,active.y),4.7);
+  dot(ctx,...xy(active.x,active.y),4);
 }
 
 export function chart(canvas,data,index,{accent,grid}) {
