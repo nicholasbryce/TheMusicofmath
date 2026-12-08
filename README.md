@@ -14,4 +14,12 @@ The [exhibition brief](EXHIBITION-BRIEF.md) describes all ten proposed compositi
 
 ## Status
 
-Project brief prepared. Application implementation has yet to begin.
+The interactive site includes all ten compositions, each with playable synthesis, a mathematical visualization, and a sample chart.
+
+## Run locally
+
+Serve the repository with `python3 -m http.server 3000` and open http://localhost:3000. The site uses browser-native modules, Canvas, and Web Audio. Vercel serves the repository root as a static site with no install or build command.
+
+The ten compositions share a score generated in `mathematics.js`. Each sample carries its mathematical coordinates, a chart value, a readout, and a frequency. The pitch mapping scales the chart values over two octaves starting at C3. Lorenz samples also set stereo pan, and Fourier samples supply the harmonics for an oscillator waveform. The zeta ordinates are tabulated values rounded to six decimals (see [Odlyzko’s tables](https://www-users.cse.umn.edu/~odlyzko/zeta_tables/)).
+
+`audio.js` schedules short oscillator envelopes using the AudioContext clock. The visual cursor reads the same clock through `app.js`, which updates the artwork, chart, readout and scrubber. Add a composition by defining its entry and sample generator in `mathematics.js` and reusing a drawing mode or adding one in `art.js`.

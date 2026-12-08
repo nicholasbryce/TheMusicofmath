@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive collection of mathematical structures, drawn and played.">
+<title>The Music of Math</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header><a href="./">The Music of Math</a><button id="theme" type="button" aria-pressed="false">Dark mode</button></header>
+<div class="exhibition">
+<aside><h2>Compositions</h2><nav id="catalog" aria-label="Compositions"></nav></aside>
+<main id="exhibit">
+<section class="intro" aria-labelledby="title"><p id="discipline"></p><h1 id="title"></h1><p id="description"></p></section>
+<section class="artwork" aria-label="Mathematical visualization">
+<div class="art-head"><span id="equation"></span><button id="immersive" type="button">Fullscreen ↗</button></div>
+<canvas id="art" role="img" aria-label="Mathematical structure with current sample highlighted"></canvas>
+<div class="art-foot"><span id="coords"></span><span id="frequency"></span></div>
+</section>
+<section class="transport" aria-label="Playback">
+<button id="play" type="button">▶ Play</button><button id="restart" type="button">Restart</button>
+<label class="seek"><span>Position</span><input id="seek" type="range" min="0" max="119" value="0"></label><output id="position"></output>
+<button id="previous" type="button" aria-label="Previous composition">←</button><button id="next" type="button" aria-label="Next composition">→</button>
+</section>
+<p id="audio-error" role="status" hidden></p>
+<section class="analysis" aria-label="Analysis"><h2 id="chart-label">Sample values</h2><canvas id="chart" role="img" aria-labelledby="chart-label"></canvas></section>
+<details><summary>Sound and mathematics</summary><div class="settings">
+<label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label>
+<label>Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+<label>Timbre <select id="timbre"><option>sine</option><option>triangle</option><option>sawtooth</option><option>square</option></select></label>
+<label>Voices <select id="voices"><option value="1">One</option><option value="2" selected>Two</option><option value="3">Three</option></select></label>
+<label id="parameter-row"><span id="parameter-label"></span> <output id="parameter-value"></output><input id="parameter" type="range"></label>
+<button id="reset" type="button">Reset settings</button>
+</div></details>
+</main></div>
+</body></html>
