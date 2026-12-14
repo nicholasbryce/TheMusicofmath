@@ -51,7 +51,16 @@ function formatTime(seconds) {
   return `${Math.floor(whole/60)}:${String(whole%60).padStart(2,"0")}`;
 }
 
+const knotDot=document.querySelector(".knot circle");
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+
 function draw(force=false) {
+  // Follow the 2:3 Lissajous curve once every 32 audio samples.
+  if(!reducedMotion.matches) {
+    const phase=.43+player.cursor*Math.PI/16;
+    knotDot.setAttribute("cx",24+18*Math.sin(2*phase));
+    knotDot.setAttribute("cy",24+17*Math.sin(3*phase));
+  }
   const index=Math.max(0,Math.min(data.length-1,Math.floor(player.cursor+1e-6)));
   if(index===lastDraw&&!force) return;
   lastDraw=index;

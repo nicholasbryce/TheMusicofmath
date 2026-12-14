@@ -118,3 +118,12 @@ main:fullscreen .essential-controls{display:none}
 .landing-options dd{margin:0}
 .landing-options a{color:var(--accent);text-underline-offset:3px}
 @media(max-width:640px){.landing-collections,.landing-options>div{grid-template-columns:1fr}.landing-options>div{gap:5px}}
+
+header .collection-nav{margin-left:auto}
+@media(max-width:850px){
+  header .collection-nav{order:1;width:100%}
+  header .knot{width:32px;height:32px}
+}
+@media(max-width:360px){
+  header .site-title{font-size:28px}
+}
