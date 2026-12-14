@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Learn how to explore, play, and customize the interactive exhibitions in The Music of Math.">
-<title>The Music of Math | Visitor guide</title>
+<title>The Music of Math | Sound Archive</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/print.css">
 </head>
-<body>
+<body class="archive">
 <header>
 <a class="site-logo" href="/" aria-label="The Music of Math home">
 <svg class="knot" aria-hidden="true" width="48" height="48" viewBox="0 0 48 48">
@@ -17,32 +18,29 @@
 </svg>
 </a>
 <nav class="collection-nav" aria-label="Site">
-<a href="/" aria-current="page">Read me</a>
+<a href="#guide">Visitor Guide</a>
 <a href="/pure">Pure Mathematics</a>
 <a href="/physics">Mathematical Physics</a>
 </nav>
 </header>
-<main class="landing">
-<section class="landing-intro" aria-labelledby="landing-title">
-<p class="section-label">Visitor guide</p>
-<h1 id="landing-title">The Music of Math</h1>
-<p class="landing-lede">What does a mathematical pattern sound like?</p>
+<main class="archive-page">
+<div class="cover">
+<div class="imprint"><i></i> EXPERIMENTAL SOUND ARCHIVE</div>
+<h1>The Music<br>of Math</h1>
+<div class="edition">21 COMPOSITIONS <span>02 COLLECTIONS</span></div>
+<canvas id="figure" aria-hidden="true"></canvas>
+<span class="jp" lang="ja">数学の音楽</span>
+<span class="credit">FIG. 01　 /　 2 ∶ 3</span>
+</div>
+<div class="stack">
+<section class="folder" id="guide">
+<h2><button class="handle" aria-expanded="false" aria-controls="inside-guide">
+<span class="tab" lang="ja">利用案内</span><span class="num">00</span>
+<span class="name">Visitor Guide<small>READ ME　 /　 A sin(ωt + φ)</small></span>
+<canvas class="sketch" aria-hidden="true"></canvas><span class="plus" aria-hidden="true"></span>
+</button></h2>
+<div class="fold" id="inside-guide" inert><div><div class="landing"><p class="landing-lede">What does a mathematical pattern sound like?</p>
 <p>Explore 21 interactive exhibits that turn numbers, shapes, and simulations into sound. In each exhibit, the same mathematical data drives the animation and the notes. Follow the playhead and readout to see where a sound comes from, then change the rules or try a different way of listening.</p>
-</section>
-
-<section class="landing-collections" aria-label="Exhibition collections">
-<a href="/pure">
-<span class="section-label">13 exhibits</span>
-<h2>Pure Mathematics <span aria-hidden="true">↗</span></h2>
-<p>Explore fractals, prime numbers, the golden ratio, and a fixed point in a cup of coffee.</p>
-</a>
-<a href="/physics">
-<span class="section-label">8 exhibits</span>
-<h2>Mathematical Physics <span aria-hidden="true">↗</span></h2>
-<p>Listen to chaos, resonance, cellular growth, and oscillators falling into sync.</p>
-</a>
-</section>
-
 <section class="landing-section" aria-labelledby="start-title">
 <h2 id="start-title">Start listening</h2>
 <p>Choose an exhibit and press <strong>Play</strong>. Scrub through the timeline to inspect a moment, turn on <strong>Loop</strong> to repeat it, or set <strong>Playback samples</strong> up to 1,000 and click <strong>Apply</strong> to extend the run. Below the artwork, <strong>What you’re seeing</strong> explains the math and what to look for.</p>
@@ -58,6 +56,26 @@
 <div><dt>Save and export</dt><dd>Save a named preset in your browser, or export JSON to load the settings again. Download WAV audio, MIDI notes, CSV data, or a PNG of the current artwork.</dd></div>
 </dl>
 </section>
+</div></div></div>
+</section>
+<section class="folder" id="pure">
+<h2><button class="handle" aria-expanded="false" aria-controls="inside-pure">
+<span class="tab" lang="ja">純粋数学</span><span class="num">01</span>
+<span class="name">Pure Mathematics<small>13 WORKS　 /　 φ = (1 + √5) / 2</small></span>
+<canvas class="sketch" aria-hidden="true"></canvas><span class="plus" aria-hidden="true"></span>
+</button></h2>
+<div class="fold" id="inside-pure" inert><div><div class="prints"></div></div></div>
+</section>
+<section class="folder" id="physics">
+<h2><button class="handle" aria-expanded="false" aria-controls="inside-physics">
+<span class="tab" lang="ja">数理物理学</span><span class="num">02</span>
+<span class="name">Mathematical Physics<small>08 WORKS　 /　 dx/dt = σ(y − x)</small></span>
+<canvas class="sketch" aria-hidden="true"></canvas><span class="plus" aria-hidden="true"></span>
+</button></h2>
+<div class="fold" id="inside-physics" inert><div><div class="prints"></div></div></div>
+</section>
+</div>
+<footer>⊕　THE MUSIC OF MATH <a href="#top">BACK TO TOP ↑</a></footer>
 </main>
-</body>
-</html>
+<script type="module" src="/archive.js"></script>
+</body></html>

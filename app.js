@@ -1,15 +1,14 @@
-import {works as originalWorks,score,defaultSamples,minSamples,maxSamples} from "./mathematics.js";
+import {score,defaultSamples,minSamples,maxSamples} from "./mathematics.js";
 import {fractalPlane,fractalTrack,routes} from "./fractal.js";
 import {guides} from "./guides.js";
 import {Player} from "./audio.js";
 import {artwork,chart} from "./art.js";
-import {expansion,technicalNotes} from "./expansion.js";
+import {technicalNotes} from "./expansion.js";
 import {drawExpansion,expansionChart} from "./expansion-art.js";
 import {configureScore,setupStudio,studioSettings,setSources,studioReadout} from "./studio.js";
 import {exportComposition} from "./exports.js";
 
-const pureModes=new Set(["coffee","zeros","petals","fractal","threads","fourier","circle","lissajous"]);
-const allWorks=[...originalWorks.map(work=>({...work,collection:pureModes.has(work.mode)?"pure":"physics"})),...expansion];
+import {allWorks} from "./catalogue.js";
 const collections={
   pure:{title:"Pure Mathematics",path:"/pure"},
   physics:{title:"Mathematical Physics",path:"/physics"}
@@ -138,6 +137,11 @@ function select(index) {
   selected=(index+works.length)%works.length;
   work=works[selected];
   const isLife=work.mode==="life";
+  const pageURL=new URL(location.href);
+  if(pageURL.searchParams.get("exhibit")!==work.mode && (selected || pageURL.searchParams.has("exhibit"))) {
+    pageURL.searchParams.set("exhibit",work.mode);
+    history.replaceState(history.state,"",pageURL);
+  }
   byId("life-controls").hidden=!isLife;
   if(isLife) newLifeSeed();
   ui.length.value=sampleCount();
@@ -147,7 +151,8 @@ function select(index) {
   ui.title.textContent=work.name;
   ui["background"].hidden=work.mode!=="coffee";
   ui.art.setAttribute("aria-label",work.mode==="coffee"?"Coffee surface with cream ribbons, a moving tracer and an off-center fixed point":"Mathematical structure with current sample highlighted");
-  ui.discipline.textContent=work.subject;
+  ui.discipline.textContent=collection.toUpperCase()+" / "+String(selected+1).padStart(2,"0")+"  —  "+work.subject;
+  document.body.dataset.mode=work.mode;
   ui.description.textContent=work.extra?work.subject:work.description;
   byId("technical").hidden=!work.extra;
   byId("technical-copy").textContent=technicalNotes[work.mode]??"";
@@ -159,7 +164,7 @@ function select(index) {
   ui["fractal-tools"].hidden=!fractal;
   ui.art.classList.toggle("draw-mode",fractal);
   if(fractal) ui.art.setAttribute("aria-label","Interactive Mandelbrot set. Drag to draw, or choose a preset path above.");
-  document.body.style.setProperty("--accent",work.color);
+  document.body.style.setProperty("--accent",({zeros:"#1b1916",petals:"#933950",lorenz:"#c63820",fourier:"#243836"})[work.mode]??work.color);
   ui.equation.textContent=work.equation;
   const diagnostics={primewaves:"First five oscillatory contributions",morse:"Circular autocovariance by lag",butterfly:"Selected energy spectrum",staircase:"Rotation number vs. Ω at current K"};
   ui["chart-label"].textContent=diagnostics[work.mode]??work.metric;
@@ -175,6 +180,8 @@ function select(index) {
     Object.assign(byId("alt-parameter"),{min,max,step,value:Math.max(min,value-step*3)});
   }
   for(const button of ui.catalog.querySelectorAll("button")) button.setAttribute("aria-current",String(Number(button.dataset.index)===selected));
+  const current=ui.catalog.querySelector("[aria-current=true]");
+  if(current && ui.catalog.scrollWidth>ui.catalog.clientWidth) ui.catalog.scrollLeft=current.offsetLeft-ui.catalog.offsetLeft-8;
   updateScore();
   draw(true);
   transport();
@@ -231,7 +238,9 @@ function showCollection(name) {
   ui.catalog.replaceChildren(...works.map((item,i)=>{
     const button=document.createElement("button");
     button.dataset.index=i;
-    button.textContent=item.name;
+    const number=document.createElement("span");
+    number.textContent=String(i+1).padStart(2,"0");
+    button.append(number,item.name);
     button.onclick=()=>select(i);
     return button;
   }));

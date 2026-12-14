@@ -117,9 +117,10 @@ function mandelbrot(canvas,ctx,width,height,limit,data,index,cache,preview) {
       const glow=Math.min(1,Math.max(0,n)/15);
       const k=(j*resolution+i)*4;
       const inside=n>=limit;
-      pixels.data[k]=inside?71:26+glow*(102+band*110);
-      pixels.data[k+1]=inside?19:27+glow*(27+band*94);
-      pixels.data[k+2]=inside?40:48+glow*(32+band*45);
+      const ink=inside?19:219-glow*(48+band*109);
+      pixels.data[k]=ink+5;
+      pixels.data[k+1]=ink+2;
+      pixels.data[k+2]=ink;
       pixels.data[k+3]=255;
     }
     bitmap.putImageData(pixels,0,0);
@@ -254,7 +255,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     ctx.fillText(`t = ${active.x.toFixed(3)}`,Math.min(xy(active.x,0)[0],width-91),height/2+50);
   } else if(mode==="petals") {
     for(const step of [8,13]) {
-      ctx.strokeStyle=step===8?"#ad6548":"#5f7973";
+      ctx.strokeStyle=step===8?"#b15470":"#834356";
       ctx.globalAlpha=.30;
       for(let offset=0;offset<step;offset++) line(ctx,data.filter((_,i)=>i%step===offset).map(p=>xy(p.x,p.y)));
     }
@@ -288,7 +289,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     line(ctx,data.slice(Math.max(0,index-1),index+1).map(p=>xy(p.x,p.y)));
     ctx.fillText("PRIME RESIDUES MOD 8",12,height-12);
   } else if(mode==="fourier") {
-    ctx.strokeStyle="#829b8f";
+    ctx.strokeStyle="#b13224";
     ctx.setLineDash([6,5]);
     const target=[[0,1]];
     for(let phase=Math.PI;phase<xmax;phase+=Math.PI) {
@@ -308,9 +309,9 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
   } else if(mode==="lorenz") {
     const key=["lorenz",canvas.width,canvas.height].join("/");
     const image=framedLayer(canvas,cache,key,layer=>{
-      layer.globalAlpha=.4;
+      layer.globalAlpha=.6;
       for(let i=1;i<trace.length;i++) {
-        layer.strokeStyle=trace[i][0]>0?"#7a476f":"#2b7f84";
+        layer.strokeStyle="#171715";
         line(layer,[xy(...trace[i-1]),xy(...trace[i])]);
       }
     });
