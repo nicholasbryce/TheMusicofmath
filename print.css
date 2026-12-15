@@ -108,3 +108,13 @@ main:not(:fullscreen) .artwork #art{height:clamp(265px,44vh,480px)}
 .cover:before{top:9%}
 .cover:after{bottom:8%}
 @media(max-width:700px){.cover:before,.cover:after{display:none}}
+
+/* Match the printed plates to the paper behind the live figures. */
+.prints canvas{
+  background-color:var(--art);
+  background-image:radial-gradient(#3a322c21 .7px,transparent .9px);
+  background-size:12px 12px;
+}
+.prints [data-mode="petals"]{background-color:#f4ded9}
+.prints [data-mode="zeros"]{background-color:#faf9f5}
+.prints [data-mode="lorenz"]{background-color:#dedbcd}

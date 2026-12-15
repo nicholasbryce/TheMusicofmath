@@ -47,7 +47,12 @@ function readData() {
 }
 const stored=readData();
 const presets=stored.presets&&typeof stored.presets==="object"?Object.assign(Object.create(null),stored.presets):Object.create(null);
-let state=sanitize(stored.active);
+// Keep the original baseline for old saved files and explicit opt-in playback.
+function recital(){
+  return {...defaults(),instrument:"piano",scale:"minor",root:2,bpm:92,attack:.008,
+    release:.44,reverb:.14,cutoff:4200};
+}
+let state=stored.active ? sanitize(stored.active) : recital();
 const undo=[],redo=[];
 let previousStudio=structuredClone(state);
 let selectedSources=["value"];
@@ -84,6 +89,7 @@ function update(record=true) {
   el("undo-studio").disabled=!undo.length;
   el("redo-studio").disabled=!redo.length;
   try {localStorage.setItem(storageKey,JSON.stringify({active:state,presets}));} catch {}
+  syncListeningPreset();
   changed(state);
 }
 function fill(select,entries,value) {
@@ -154,7 +160,12 @@ function renderRows() {
   el("add-voice").disabled=state.tracks.length>=5;
 }
 
+function syncListeningPreset(){
+  const sound=JSON.stringify(state);
+  el("curated").value=el("arrangement").value!=="ensemble"?"":sound===JSON.stringify(recital())?"classical":sound===JSON.stringify(defaults())?"original":"";
+}
 function render() {
+  syncListeningPreset();
   for(const key of keys) el(key).value=state[key];
   fill(el("saved-presets"),Object.keys(presets).sort().map(v=>[v,v]),el("saved-presets").value);
   if(el("saved-presets").selectedIndex<0) el("saved-presets").selectedIndex=0;
@@ -214,9 +225,18 @@ export function setupStudio({onChange,getConfig,applyConfig,getExport,exportFile
   el("undo-studio").onclick=()=>travel(undo,redo);
   el("redo-studio").onclick=()=>travel(redo,undo);
   el("undo-studio").disabled=el("redo-studio").disabled=true;
+  el("arrangement").addEventListener("change",syncListeningPreset);
   el("curated").onchange=()=>{
     const id=el("curated").value;
     if(!id) return;
+    if(id==="original" || id==="classical"){
+      state=id==="original"?defaults():recital();
+      el("arrangement").value="ensemble";
+      el("timbre").value="sine";
+      el("voices").value="3";
+      render();update();
+      return;
+    }
     const choices={
       fidelity:["direct","classic","none","preset"],
       ambient:["ambient","pad","minorpent","wavetable"],
@@ -224,9 +244,10 @@ export function setupStudio({onChange,getConfig,applyConfig,getExport,exportFile
       experimental:["experimental","texture","whole","granular"]
     };
     const [arrangement,instrument,scale,synthesis]=choices[id];
-    state={...state,instrument,scale,synthesis};
+    const fromRecital=JSON.stringify(state)===JSON.stringify(recital());
+    state={...(fromRecital?defaults():state),instrument,scale,synthesis};
     el("arrangement").value=arrangement;
-    render();update();
+    render();update();el("curated").value=id;
   };
   el("import-preset").onchange=async event=>{
     try {

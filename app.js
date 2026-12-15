@@ -8,7 +8,7 @@ import {drawExpansion,expansionChart} from "./expansion-art.js";
 import {configureScore,setupStudio,studioSettings,setSources,studioReadout} from "./studio.js";
 import {exportComposition} from "./exports.js";
 
-import {allWorks} from "./catalogue.js";
+import {allWorks,exhibitAccent} from "./catalogue.js";
 const collections={
   pure:{title:"Pure Mathematics",path:"/pure"},
   physics:{title:"Mathematical Physics",path:"/physics"}
@@ -203,7 +203,7 @@ function select(index) {
   ui["fractal-tools"].hidden=!fractal;
   ui.art.classList.toggle("draw-mode",fractal);
   if(fractal) ui.art.setAttribute("aria-label","Interactive Mandelbrot set. Drag to draw, or choose a preset path above.");
-  document.body.style.setProperty("--accent",({zeros:"#1b1916",petals:"#933950",lorenz:"#c63820",fourier:"#243836"})[work.mode]??work.color);
+  document.body.style.setProperty("--accent",exhibitAccent(work));
   ui.equation.textContent=work.equation;
   const diagnostics={primewaves:"First five oscillatory contributions",morse:"Circular autocovariance by lag",butterfly:"Selected energy spectrum",staircase:"Rotation number vs. Ω at current K"};
   ui["chart-label"].textContent=diagnostics[work.mode]??work.metric;

@@ -1,0 +1,55 @@
+/* Ink rules and vermilion pointers for the full instrument, including generated rows. */
+body{--rule:#625f54;--ivory:#f9f6ed}
+body :is(button,select,input,summary):focus-visible{outline:2px solid var(--red);outline-offset:2px}
+body :is(select,input,button){border-radius:0;font-family:var(--mono);accent-color:var(--red)}
+body :is(select,button,input[type=checkbox],input[type=range]){cursor:pointer}
+body :is(button,input,select):disabled{opacity:.48;cursor:default}
+body :is(.drawer,.fractal-tools,.length-form) :is(select,input:not([type]),input[type=text],input[type=number]){
+  appearance:none;border:1px solid var(--rule);background-color:var(--ivory);color:var(--ink);padding:7px 8px;min-height:33px;font-size:12px
+}
+body :is(.drawer,.fractal-tools) select{
+  padding-right:29px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='26'%3E%3Cpath d='M.5 4v18' stroke='%238c877b'/%3E%3Cpath d='M7 10h10l-5 6z' fill='%23171714'/%3E%3C/svg%3E");
+  background-position:right center;background-repeat:no-repeat;text-overflow:ellipsis
+}
+body .drawer select{width:62%;max-width:100%}
+#desk .drawer label:has(>select){display:grid;grid-template-columns:minmax(66px,34%) minmax(0,1fr);overflow-wrap:anywhere}
+#desk .drawer label>select{width:100%}
+#desk .drawer button:not(#catalog button),.length-form button{
+  background:var(--ivory);border:1px solid var(--ink);padding:7px 9px;min-height:32px;font:500 12px var(--mono);box-shadow:0 1px var(--ink)
+}
+.drawer input[type=file]::file-selector-button{background:var(--ink);color:var(--paper);border:0;padding:8px;font:12px var(--mono);cursor:pointer}
+.drawer input[type=file]::file-selector-button:hover{background:var(--red)}
+#desk .drawer button:not(#catalog button):enabled:hover,.length-form button:hover,.transport button:enabled:hover{background:var(--ink);color:var(--paper)}
+body #loop[aria-pressed=true],body #play:hover{background:var(--red);color:white;border-color:var(--ink)}
+body :is(input,select):enabled:hover{border-color:var(--red)}
+body input[type=checkbox]{appearance:none;width:18px;height:18px;flex:none;margin:0;border:1px solid var(--ink);background:var(--ivory)}
+body input[type=checkbox]:checked{background:var(--red);box-shadow:inset 0 0 0 3px var(--ivory)}
+body .drawer label:has(>input[type=checkbox]){justify-content:start;gap:9px;flex-wrap:nowrap}
+body input[type=range],body #seek{
+  appearance:none;min-height:28px;border:none;margin:0;padding:0;
+  background:url(scale.svg) repeat-x left 1px;accent-color:var(--red)
+}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:var(--red);border:1px solid var(--ink);width:10px;height:20px;border-radius:0;margin-top:-9px;box-shadow:inset 0 0 0 1px #fff3}
+input[type=range]::-moz-range-track{height:2px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{background:var(--red);border:1px solid var(--ink);width:9px;height:19px;border-radius:0}
+body input[type=range]:active{cursor:grabbing}
+body .drawer .number-row{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+body .number-row[hidden]{display:none}
+body .stepper{display:inline-grid;grid-template-columns:30px minmax(60px,1fr) 30px;align-items:stretch;max-width:100%;width:132px}
+body #desk .stepper input[type=number]{appearance:textfield;text-align:center;width:100%;min-width:0;padding:5px 1px;border-inline:0;font-size:12px}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
+body #desk .drawer .stepper button[type=button]{font:17px var(--mono);padding:0;box-shadow:none}
+#desk .drawer .studio-row{border-block-start:1px solid var(--ink);margin-top:16px;padding-top:12px}
+#desk .drawer .studio-row label>input[type=range]{width:60%}
+#desk .drawer #saved-presets{min-width:0}
+#desk .drawer .formats button{flex:1}
+#desk .drawer #parameter-row input{background-position-y:1px}
+#desk .drawer details>summary{padding-block:6px}
+#desk .drawer #exhibit-parameters:empty{display:none}
+@media(max-width:600px){
+ .drawer select,.drawer input:not([type=checkbox]),.drawer button,.transport button{min-height:36px}
+ body .stepper{grid-template-columns:36px 1fr 36px;width:144px}
+}
+@media(forced-colors:active){body input[type=checkbox],body input[type=range],body select{appearance:auto}}

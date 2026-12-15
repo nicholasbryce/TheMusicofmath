@@ -1,4 +1,4 @@
-import {allWorks} from "./catalogue.js";
+import {allWorks,exhibitAccent} from "./catalogue.js";
 import {score,defaultSamples} from "./mathematics.js";
 import {fractalTrack,routes} from "./fractal.js";
 import {artwork} from "./art.js";
@@ -66,10 +66,26 @@ function print(canvas,work){
   const raw=work.mode==="fractal"?fractalTrack(routes.boundary,value,"escape",length):
     work.extra?work.generate(value,length,options):undefined;
   const data=score(work,value,"ensemble",length,raw);
-  const palette={accent:work.mode==="petals"?"#973855":"#1a1917",grid:"#bab4a6",paper:"#eeeade"};
+  // The exhibit draws its playhead in a separate layer. Print it on the still instead.
+  let marker;
+  const palette={accent:exhibitAccent(work),grid:"#bdb5a7",paper:"#eeeae0",mark:(x,y)=>{marker=[x,y];}};
   const index=Math.floor(data.length*.72);
   if(work.extra) drawExpansion(canvas,work,data,index,palette);
   else artwork(canvas,work,data,index,value,palette,{});
+  if(marker){
+    const ctx=canvas.getContext("2d");
+    ctx.save();
+    ctx.globalAlpha=1;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(...marker,5,0,2*PI);
+    ctx.fillStyle="#e43a1e";
+    ctx.fill();
+    ctx.strokeStyle=palette.paper;
+    ctx.lineWidth=1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 const posters=new IntersectionObserver(entries=>{

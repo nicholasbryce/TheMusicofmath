@@ -10,6 +10,8 @@
 <script type="module" src="/app.js"></script>
 <link rel="stylesheet" href="/print.css">
 <link rel="stylesheet" href="/exhibit.css">
+<link rel="stylesheet" href="/controls.css">
+<script type="module" src="/controls.js"></script>
 </head>
 <body>
 <header>
@@ -35,7 +37,7 @@
 <details id="listening" name="desk" >
 <summary><span>01</span>Playback<small lang="ja">再生</small></summary>
 <div class="drawer">
-<div class="settings essential-controls"><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label><label>Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label id="parameter-row"><span id="parameter-label"></span> <output id="parameter-value"></output><input id="parameter" type="range"></label><label>Listening preset <select id="curated"><option value="">Choose a preset</option><option value="fidelity">Mathematical Purity</option><option value="ambient">Celestial Ambient</option><option value="piano">Minimalist Piano</option><option value="experimental">Experimental Electronics</option></select></label></div>
+<div class="settings essential-controls"><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".45"></label><label>Speed <select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label id="parameter-row"><span id="parameter-label"></span> <output id="parameter-value"></output><input id="parameter" type="range"></label><label>Listening preset <select id="curated"><option value="" disabled>Custom</option><option value="classical">Classical piano</option><option value="original">Original ensemble</option><option value="fidelity">Mathematical Purity</option><option value="ambient">Celestial Ambient</option><option value="piano">Minimalist Piano</option><option value="experimental">Experimental Electronics</option></select></label></div>
 <form id="length-form" class="length-form">
 <label for="length">Playback samples</label>
 <input id="length" type="number" min="2" max="1000" step="1" required value="120">
