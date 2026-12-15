@@ -23,7 +23,7 @@ function dot(ctx,x,y,r) {
   ctx.fill();
 }
 
-function coffee(ctx,width,height,progress,strength) {
+function coffee(ctx,width,height,progress,strength,print) {
   const r=Math.min(width,height)*.418;
   ctx.translate(width*.5,height*.51);
   ctx.scale(r,r);
@@ -32,7 +32,7 @@ function coffee(ctx,width,height,progress,strength) {
     ctx.arc(0,0,radius,0,Math.PI*2);
   };
   ctx.shadowColor="#27120e66";
-  ctx.shadowBlur=26;
+  ctx.shadowBlur=print?0:26;
   circle(1.075);
   ctx.fillStyle="#d9b698";
   ctx.fill();
@@ -46,9 +46,13 @@ function coffee(ctx,width,height,progress,strength) {
   roast.addColorStop(0,"#945337");
   roast.addColorStop(.7,"#552c21");
   roast.addColorStop(1,"#301915");
-  ctx.fillStyle=roast;
+  ctx.fillStyle=print?"#191816":roast;
   ctx.fillRect(-1,-1,2,2);
 
+  if(print){
+    ctx.fillStyle="#de391d";
+    dot(ctx,.26,0,.255);
+  }
   for(let ribbon=0;ribbon<26;ribbon++) {
     const offset=(ribbon-12.5)*.026;
     const path=Array.from({length:145},(_,i)=>{
@@ -58,7 +62,8 @@ function coffee(ctx,width,height,progress,strength) {
     });
     ctx.lineCap="round";
     ctx.strokeStyle=ribbon%5===0?"#f2ce9f":"#db9a6c";
-    ctx.globalAlpha=.13+.31*Math.sin(Math.PI*(ribbon+1)/27);
+    if(print) ctx.strokeStyle="#f9ecd7";
+    ctx.globalAlpha=(print?.45:.13)+.31*Math.sin(Math.PI*(ribbon+1)/27);
     ctx.lineWidth=ribbon%5===0?.019:.007;
     line(ctx,path);
   }
@@ -96,7 +101,7 @@ function framedLayer(canvas,cache,key,paint) {
   return cache.layer;
 }
 
-function mandelbrot(canvas,ctx,width,height,limit,data,index,cache,preview) {
+function mandelbrot(canvas,ctx,width,height,limit,data,index,cache,preview,mark) {
   const plane=fractalPlane(width,height);
   const {pixel,left,right,top,bottom,scale}=plane;
   const [x0,y0]=pixel(left,top);
@@ -142,7 +147,8 @@ function mandelbrot(canvas,ctx,width,height,limit,data,index,cache,preview) {
   ctx.strokeStyle="#fff4ddac";
   line(ctx,coords);
   if(!preview) {
-    ctx.strokeStyle="#ffc172";
+    ctx.strokeStyle=mark?"#de391d":"#ffc172";
+    mark?.(...coords[index]);
     line(ctx,coords.slice(0,index+1));
   }
   ctx.fillStyle="#fff1d2";
@@ -161,22 +167,27 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
   ctx.lineCap="round";
   if(mode==="coffee") {
     ctx.save();
-    coffee(ctx,width,height,active.progress,parameter);
+    const next=data[index+1]??active;
+    const progress=active.progress+(next.progress-active.progress)*(colors.phase??0);
+    coffee(ctx,width,height,progress,parameter,colors.mark);
+    const [px,py]=stir(-.31,.24,parameter,progress);
+    const radius=Math.min(width,height)*.418;
+    colors.mark?.(width*.5+px*radius,height*.51+py*radius);
     ctx.restore();
     ctx.fillStyle=accent;
-    ctx.fillText("SURFACE TRACE",13,21);
-    ctx.fillText(`TWIST ${(active.progress*parameter).toFixed(2)} RAD`,13,height-13);
+    ctx.fillText("SURFACE TRACE",colors.mark?28:13,21);
+    ctx.fillText(`TWIST ${(active.progress*parameter).toFixed(2)} RAD`,colors.mark?28:13,height-13);
     return;
   }
   if(mode==="fractal") {
-    mandelbrot(canvas,ctx,width,height,parameter,data,index,cache,preview);
+    mandelbrot(canvas,ctx,width,height,parameter,data,index,cache,preview,colors.mark);
     return;
   }
   if(mode==="life") {
     const {size:side}=active;
     const size=Math.min(width,height)/(side+7);
     const left=(width-size*side)/2, top=(height-size*side)/2;
-    ctx.fillStyle="#1c302b";
+    ctx.fillStyle=colors.mark?"#191916":"#1c302b";
     ctx.fillRect(left,top,size*side,size*side);
     const drawCell=id=>ctx.fillRect(left+(id%side)*size+.3,top+Math.floor(id/side)*size+.3,size-.6,size-.6);
     for(let age=Math.min(4,index);age>=1;age--) {
@@ -187,7 +198,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     ctx.globalAlpha=1;
     ctx.fillStyle="#b4d7a0";
     for(const id of active.frame) drawCell(id);
-    ctx.fillStyle="#ffe1a1";
+    ctx.fillStyle=colors.mark?"#ff6945":"#ffe1a1";
     for(const id of active.bornCells) drawCell(id);
     ctx.fillStyle=accent;
     ctx.fillText(`GENERATION ${active.generation}`,left,top+size*side+15);
@@ -251,6 +262,13 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     ctx.lineWidth=1;
     data.forEach(p=>line(ctx,[xy(p.x,-.08),xy(p.x,.08)]));
     ctx.globalAlpha=1;
+    if(colors.mark){
+      ctx.save();
+      ctx.font="bold "+Math.min(width*.11,height*.17)+"px Arial";
+      ctx.fillStyle="#191815";
+      ctx.fillText(active.x.toFixed(3),14,height*.23);
+      ctx.restore();
+    }
     ctx.fillText("t  →",width-48,height/2+31);
     ctx.fillText(`t = ${active.x.toFixed(3)}`,Math.min(xy(active.x,0)[0],width-91),height/2+50);
   } else if(mode==="petals") {
@@ -274,9 +292,14 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
       ctx.beginPath();
       ctx.ellipse(x,y,3+i*.048,1.8+i*.021,angle+.45,0,Math.PI*2);
       ctx.stroke();
+      if(colors.mark && i<=index){
+        ctx.fillStyle=i===index?"#cc301a":"#b45169";
+        ctx.globalAlpha=i===index?1:.45;
+        ctx.fill();
+      }
     });
     ctx.globalAlpha=1;
-    ctx.fillText("GOLDEN ANGLE ≈ 137.5°",12,height-12);
+    ctx.fillText("GOLDEN ANGLE ≈ 137.5°",colors.mark?28:12,height-12);
   } else if(mode==="threads") {
     for(const [remainder,color] of [[1,"#906533"],[3,"#bf6a53"],[5,"#59808b"],[7,"#75669a"]]) {
       ctx.globalAlpha=.38;
@@ -305,6 +328,10 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     ctx.strokeStyle=accent;
     ctx.lineWidth=2.5;
     line(ctx,data.map(p=>xy(p.x,p.y)));
+    if(colors.mark){
+      ctx.strokeStyle="#cc301a";
+      line(ctx,data.slice(Math.max(0,index-10),index+1).map(p=>xy(p.x,p.y)));
+    }
     ctx.fillText(`${active.harmonics.length} ODD HARMONICS`,12,19);
   } else if(mode==="lorenz") {
     const key=["lorenz",canvas.width,canvas.height].join("/");
@@ -318,7 +345,21 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     ctx.drawImage(image,0,0,width,height);
     ctx.strokeStyle=accent;
     ctx.lineWidth=2.3;
-    line(ctx,data.slice(Math.max(0,index-7),index+1).flatMap(p=>p.trace).map(p=>xy(...p)));
+    const tail=data.slice(Math.max(0,index-7),index+1).flatMap(p=>p.trace);
+    const next=data[index+1];
+    if(colors.phase && next){
+      // Use the integrator's intermediate points, including reversed playback.
+      const forward=!colors.reverse;
+      const segment=forward?next.trace:active.trace.slice(0,-1).reverse().concat([next.trace.at(-1)]);
+      tail.push(...segment.slice(0,Math.floor(colors.phase*segment.length)));
+    }
+    line(ctx,tail.map(p=>xy(...p)));
+    if(colors.mark) {
+      colors.mark(...xy(...tail.at(-1)));
+      ctx.fillStyle=accent;
+      dot(ctx,...xy(...tail.at(-1)),4);
+      return;
+    }
   } else if(mode==="circle") {
     ctx.strokeStyle=grid;
     line(ctx,[xy(-1.2,0),xy(1.2,0)]);
@@ -343,6 +384,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     ctx.lineWidth=2;
     line(ctx,curve.slice(Math.max(0,index-18),index+1));
     dot(ctx,...curve[index],5);
+    colors.mark?.(...curve[index]);
     for(const [j,axis] of ["x","y"].entries()) {
       const left=compact?24+j*(width/2-7):width*.69, span=compact?width/2-33:width*.28;
       const mid=compact?height*.82:height*(.29+.41*j);
@@ -356,6 +398,7 @@ export function artwork(canvas,work,data,index,parameter,colors,cache,preview) {
     return;
   }
 
+  colors.mark?.(...xy(active.x,active.y));
   ctx.fillStyle=paper;
   dot(ctx,...xy(active.x,active.y),7);
   ctx.fillStyle=accent;

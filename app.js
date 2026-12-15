@@ -18,6 +18,8 @@ let collection,works;
 const byId=id=>document.getElementById(id);
 const ui=Object.fromEntries(["length-form","length","duration","fractal-tools","route","mapping","mapping-hint","guide-copy","guide-link","arrangement","background","catalog","exhibit","title","discipline","description","equation","art","chart","chart-label","coords","frequency","play","restart","loop","seek","position","previous","next","volume","speed","timbre","voices","parameter","parameter-row","parameter-label","parameter-value","reset","immersive","audio-error"].map(id=>[id,byId(id)]));
 const player=new Player();
+const scope=byId("scope");
+let wave,scopeAt=0;
 const cache={};
 const comparisonCache={};
 const settings=()=>({volume:Number(ui.volume.value),timbre:ui.timbre.value,voices:Number(ui.voices.value),arrangement:ui.arrangement.value,studio:studioSettings()});
@@ -53,20 +55,52 @@ function formatTime(seconds) {
 const knotDot=document.querySelector(".knot circle");
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 
+const desk=byId("desk"),compact=matchMedia("(max-width:890px)");
+function placeDesk(){
+  if(compact.matches){
+    document.querySelector(".transport").after(desk);
+    byId("index-drawer").open=false;
+  }else{
+    ui.exhibit.before(desk);
+    if(!desk.querySelector("details[open]")) byId("index-drawer").open=true;
+  }
+}
+placeDesk();
+compact.addEventListener("change",placeDesk);
+const strike=byId("strike");
+function mark(x,y){
+  strike.hidden=false;
+  strike.style.left=x+"px";
+  strike.style.top=y+"px";
+}
+let frameAt=0;
 function draw(force=false) {
   // Follow the 2:3 Lissajous curve once every 32 audio samples.
   if(!reducedMotion.matches) {
+    const beat=player.cursor%1;
+    strike.style.setProperty("--pulse",player.playing?1+beat*1.8:1);
+    strike.style.setProperty("--fade",player.playing?1-beat:.8);
     const phase=.43+player.cursor*Math.PI/16;
     knotDot.setAttribute("cx",24+18*Math.sin(2*phase));
     knotDot.setAttribute("cy",24+17*Math.sin(3*phase));
   }
   const index=Math.max(0,Math.min(data.length-1,Math.floor(player.cursor+1e-6)));
-  if(index===lastDraw&&!force) return;
+  const repeat=index===lastDraw&&!force;
+  const flowing=player.playing && !reducedMotion.matches && !drawing &&
+    (work.mode==="coffee" || work.mode==="lorenz");
+  const now=performance.now();
+  if(repeat && (!flowing || now-frameAt<30)) return;
+  frameAt=now;
   lastDraw=index;
   const colors=getComputedStyle(document.body);
   const palette={accent:colors.getPropertyValue("--accent").trim(),grid:colors.getPropertyValue("--grid").trim(),paper:colors.getPropertyValue("--paper").trim()};
-  if(work.extra) drawExpansion(ui.art,work,data,index,palette);
-  else artwork(ui.art,work,data,index,parameter,palette,cache,drawing?.points);
+  strike.hidden=true;
+  const {direction}=studioSettings();
+  const reverse=direction==="reverse" || (direction==="pingpong" && index>=data.length/2);
+  const live={...palette,mark,reverse,phase:flowing?player.cursor%1:0};
+  if(work.extra) drawExpansion(ui.art,work,data,index,live);
+  else artwork(ui.art,work,data,index,parameter,live,cache,drawing?.points);
+  if(repeat) return;
   if(!document.fullscreenElement && !(work.extra&&expansionChart(ui.chart,work,data,index,palette))) chart(ui.chart,data,index,palette);
   if(comparisonData) {
     const alternate=byId("comparison-art");
@@ -114,6 +148,8 @@ function updateScore() {
 }
 
 function transport() {
+  if(!player.playing) drawScope();
+  if(!player.playing){strike.style.setProperty("--pulse",1);strike.style.setProperty("--fade",.8);}
   ui.play.textContent=player.playing?"Ⅱ Pause":"▶ Play";
 }
 
@@ -151,9 +187,12 @@ function select(index) {
   ui.title.textContent=work.name;
   ui["background"].hidden=work.mode!=="coffee";
   ui.art.setAttribute("aria-label",work.mode==="coffee"?"Coffee surface with cream ribbons, a moving tracer and an off-center fixed point":"Mathematical structure with current sample highlighted");
-  ui.discipline.textContent=collection.toUpperCase()+" / "+String(selected+1).padStart(2,"0")+"  —  "+work.subject;
+  document.body.dataset.collection=collection;
+  byId("plate").textContent=String(selected+1).padStart(2,"0");
+  byId("kanji").textContent=collection==="pure"?"純粋数学":"数理物理学";
+  ui.discipline.textContent="FIG. "+(collection==="pure"?"01":"02")+"　/　"+work.subject;
   document.body.dataset.mode=work.mode;
-  ui.description.textContent=work.extra?work.subject:work.description;
+  ui.description.textContent=work.extra?"":work.description;
   byId("technical").hidden=!work.extra;
   byId("technical-copy").textContent=technicalNotes[work.mode]??"";
   const [copy,source,url]=guides[work.mode]??[work.guide,"Technical reference",work.reference];
@@ -181,7 +220,11 @@ function select(index) {
   }
   for(const button of ui.catalog.querySelectorAll("button")) button.setAttribute("aria-current",String(Number(button.dataset.index)===selected));
   const current=ui.catalog.querySelector("[aria-current=true]");
-  if(current && ui.catalog.scrollWidth>ui.catalog.clientWidth) ui.catalog.scrollLeft=current.offsetLeft-ui.catalog.offsetLeft-8;
+  const list=ui.catalog.parentElement;
+  if(current && !compact.matches && list.clientHeight){
+    const top=current.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    if(top<0||top+current.offsetHeight>list.clientHeight) list.scrollTop+=top-list.clientHeight/2;
+  }
   updateScore();
   draw(true);
   transport();
@@ -241,7 +284,14 @@ function showCollection(name) {
     const number=document.createElement("span");
     number.textContent=String(i+1).padStart(2,"0");
     button.append(number,item.name);
-    button.onclick=()=>select(i);
+    button.onclick=()=>{
+      select(i);
+      if(compact.matches){
+        byId("index-drawer").open=false;
+        ui.exhibit.scrollIntoView();
+        ui.play.focus({preventScroll:true});
+      }
+    };
     return button;
   }));
 }
@@ -502,8 +552,31 @@ function renderAudioAnalysis() {
   byId("audio-level").textContent=`Master peak ${peak>0?(20*Math.log10(peak)).toFixed(1):"−∞"} dBFS · ${player.scheduled.size} active generators`;
 }
 
+
+
+function drawScope(){
+  const ctx=scope.getContext("2d");
+  if(player.analyser){
+    if(wave?.length!==player.analyser.fftSize) wave=new Float32Array(player.analyser.fftSize);
+    player.analyser.getFloatTimeDomainData(wave);
+  }
+  ctx.clearRect(0,0,300,150);
+  ctx.strokeStyle="#ff9074";
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  for(let i=0;i<300;i++){
+    const v=player.playing && wave ? wave[Math.floor(i*wave.length/300)] : 0;
+    ctx.lineTo(i,75-Math.max(-70,Math.min(70,v*220)));
+  }
+  ctx.stroke();
+}
+drawScope();
 let analysisAt=0;
 function tick(time) {
+  if(player.playing && time-scopeAt>(reducedMotion.matches?250:40)){
+    scopeAt=time;
+    drawScope();
+  }
   if(player.analyser&&time-analysisAt>80&&byId("studio").open) {
     analysisAt=time;
     renderAudioAnalysis();

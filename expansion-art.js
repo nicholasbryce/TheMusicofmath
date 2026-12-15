@@ -41,6 +41,8 @@ function layer(canvas,key,paint) {
 export function drawExpansion(canvas,work,data,index,palette) {
   const {c,w,h}=setup(canvas);
   const a=data[index], mode=work.mode, ink=palette.accent;
+  const {mark}=palette;
+  const inks=mark?["#cf321d","#244d43","#965060","#a37c35","#23211d"]:paper;
   const r=Math.min(w,h)*.39;
   const xy=(x,y)=>[w/2+x*r,h/2-y*r];
   c.strokeStyle=c.fillStyle=ink;
@@ -56,15 +58,15 @@ export function drawExpansion(canvas,work,data,index,palette) {
       stairs.push(map(p.x,p.actual));
     }
     line(c,stairs);c.stroke();
-    c.strokeStyle=paper[0];line(c,sorted.map(p=>map(p.x,p.value)));c.stroke();
-    c.fillStyle=ink;point(c,...map(a.x,a.value),4);
+    c.strokeStyle=inks[0];line(c,sorted.map(p=>map(p.x,p.value)));c.stroke();
+    c.fillStyle=ink;point(c,...map(a.x,a.value),4);mark?.(...map(a.x,a.value));
     c.fillText("ψ(x) staircase / truncated sum",19,20);
     const terms=a.terms;
     const last=terms.at(-1)+1;
     c.fillText("CRITICAL LINE · IMAGINARY ORDINATE",18,h-53);
     c.strokeStyle=ink;line(c,[[18,h-33],[w-18,h-33]]);c.stroke();
     for(const z of terms) {
-      c.fillStyle=z===a.t?paper[0]:ink;
+      c.fillStyle=z===a.t?inks[0]:ink;
       point(c,18+(w-36)*z/last,h-33,z===a.t?4:1.8);
     }
     return;
@@ -78,13 +80,14 @@ export function drawExpansion(canvas,work,data,index,palette) {
       };
       a.fibers.forEach((fiber,i)=>{
         ctx.globalAlpha=fiber===a.active?1:.35;
-        ctx.strokeStyle=paper[i%paper.length];
+        ctx.strokeStyle=inks[i%inks.length];
         ctx.lineWidth=fiber===a.active?2:1;
         line(ctx,fiber.points.map(project));ctx.stroke();
       });
     }),0,0,w,h);
     const v=a.view, depth=a.z*Math.cos(v)-a.x*Math.sin(v);
-    point(c,...xy((a.x*Math.cos(v)+a.z*Math.sin(v))*.40/(1+Math.abs(depth)*.10),a.y*.40/(1+Math.abs(depth)*.10)),5);
+    const spot=xy((a.x*Math.cos(v)+a.z*Math.sin(v))*.40/(1+Math.abs(depth)*.10),a.y*.40/(1+Math.abs(depth)*.10));
+    point(c,...spot,5);mark?.(...spot);
     const base=Math.min(42,w*.12);
     c.strokeStyle=ink;point(c,w-base-12,h-base-15,base,false);
     c.beginPath();c.ellipse(w-base-12,h-base-15,base,base*.35,0,0,tau);c.stroke();
@@ -95,18 +98,18 @@ export function drawExpansion(canvas,work,data,index,palette) {
     const key=a.tiles??a.circles;
     c.drawImage(layer(canvas,key,ctx=>{
       if(a.tiles) for(const t of a.tiles) {
-        ctx.fillStyle=t.kind?"#cbbba077":"#678caa55";
+        ctx.fillStyle=mark?(t.kind?"#bf887b66":"#65817855"):t.kind?"#cbbba077":"#678caa55";
         ctx.strokeStyle="#41556888";
         line(ctx,t.vertices.map(p=>xy(...p)),true);ctx.fill();ctx.stroke();
       }
       if(a.circles) for(const item of a.circles) {
-        ctx.strokeStyle=paper[item.depth%paper.length];
+        ctx.strokeStyle=inks[item.depth%inks.length];
         point(ctx,...xy(item.x,item.y),r/Math.abs(item.k),false);
       }
     }),0,0,w,h);
-    c.fillStyle=ink;
+    c.fillStyle=c.strokeStyle=mark?"#ce321a":ink;
     if(a.tile){line(c,a.tile.vertices.map(p=>xy(...p)),true);c.fill();}
-    else {c.lineWidth=3;point(c,...xy(a.x,a.y),r/a.circle.k,false);}
+    else {c.lineWidth=3;point(c,...xy(a.x,a.y),r/Math.abs(a.circle.k),false);}
     return;
   }
   if(mode==="morse") {
@@ -114,12 +117,12 @@ export function drawExpansion(canvas,work,data,index,palette) {
     for(let row=0;row<rows;row++) {
       const n=2**row,y=18+row*(h-36)/rows;
       for(let i=0;i<n;i++) {
-        c.fillStyle=a.bits[i]?paper[2]:ink;
+        c.fillStyle=a.bits[i]?inks[2]:ink;
         c.globalAlpha=row===rows-1&&i===a.index?1:.58;
         c.fillRect(18+i*cell,y,Math.max(.5,cell-.4),Math.min(18,(h-36)/rows*.72));
       }
     }
-    c.globalAlpha=1;c.strokeStyle=paper[0];
+    c.globalAlpha=1;c.strokeStyle=inks[0];
     line(c,[[18+(a.index+.5)*cell,12],[18+(a.index+.5)*cell,h-15]]);c.stroke();
     return;
   }
@@ -131,20 +134,20 @@ export function drawExpansion(canvas,work,data,index,palette) {
       for(let j=0;j<a.field.length;j++) {
         const x=j/(a.field.length-1);
         if(x<left||x>left+span) continue;
-        ctx.fillStyle=paper[j%paper.length];
+        ctx.fillStyle=inks[j%inks.length];
         for(const energy of a.field[j]) point(ctx,...map(j/(a.field.length-1),energy),1.6);
       }
     }),0,0,w,h);
     line(c,[map(a.x,-4),map(a.x,4)]);c.stroke();
-    c.fillStyle=paper[0];point(c,...map(a.x,a.energy),4.5);
+    c.fillStyle=inks[0];point(c,...map(a.x,a.energy),4.5);mark?.(...map(a.x,a.energy));
     c.fillText("MAGNETIC FLUX α",17,h-8);
     return;
   }
   if(mode==="plate") {
     const radius=r*(1+Math.abs(a.amp)*.02);
     const modeValue=(x,y,m,n)=>Math.cos(Math.PI*m*x)*Math.cos(Math.PI*n*y)-Math.cos(Math.PI*n*x)*Math.cos(Math.PI*m*y);
-    c.fillStyle="#25394a";c.fillRect(w/2-radius,h/2-radius,2*radius,2*radius);
-    c.fillStyle="#e8c491";
+    c.fillStyle=mark?"#1d1c18":"#25394a";c.fillRect(w/2-radius,h/2-radius,2*radius,2*radius);
+    c.fillStyle=mark?"#fff3cf":"#e8c491";
     for(let j=0;j<a.density;j++) {
       let x=j*.61803398875%1,y=j*.754877666%1;
       const drift=Math.min(8,Math.floor(index/4));
@@ -169,10 +172,10 @@ export function drawExpansion(canvas,work,data,index,palette) {
       for(let j=0;j<30;j++) for(let i=0;i<88;i++) {
         const omega=i/87,k=1.5*j/29, rotation=rotationNumber(omega,k,200);
         const found=[2,3,4,5,6,7,8].find(q=>Math.abs(q*rotation-Math.round(q*rotation))<.012);
-        if(found) {ctx.fillStyle=paper[found%paper.length];ctx.fillRect(...map(omega,k),Math.max(1,(w-36)/87),h*.019);}
+        if(found) {ctx.fillStyle=inks[found%inks.length];ctx.fillRect(...map(omega,k),Math.max(1,(w-36)/87),h*.019);}
       }
     }),0,0,w,h);
-    point(c,...map(a.natural,a.coupling),5);
+    point(c,...map(a.natural,a.coupling),5);mark?.(...map(a.natural,a.coupling));
     for(const [j,f] of [a.x,a.y].entries()) {
       const x=w*(j?.69:.31),y=h*.80,rad=h*.115;
       point(c,x,y,rad,false);
@@ -186,10 +189,10 @@ export function drawExpansion(canvas,work,data,index,palette) {
     const texture=document.createElement("canvas");
     texture.width=texture.height=size;
     const tx=texture.getContext("2d"), image=tx.createImageData(size,size);
-    a.field.forEach((v,i)=>{image.data.set([25+v*.82,48+v*.70,63+v*.30,255],i*4);});
+    a.field.forEach((v,i)=>{image.data.set(mark?[26+v*.82,31+v*.75,27+v*.6,255]:[25+v*.82,48+v*.70,63+v*.30,255],i*4);});
     tx.putImageData(image,0,0);
     c.drawImage(texture,left,top,side,side);
-    c.strokeStyle="#f6e9ac";
+    c.strokeStyle=mark?"#ff6242":"#f6e9ac";
     if(a.method===2){line(c,[[left,top+a.y*side/size],[left+side,top+a.y*side/size]]);c.stroke();}
     else point(c,left+(a.x+.5)*side/size,top+(a.y+.5)*side/size,5,false);
     return;
@@ -197,9 +200,16 @@ export function drawExpansion(canvas,work,data,index,palette) {
   if(mode==="kuramoto") {
     c.globalAlpha=.35;point(c,w/2,h/2,r,false);point(c,w/2,h/2,r*.5,false);c.globalAlpha=1;
     a.coordinates.forEach((phase,i)=>{
-      c.fillStyle=i===a.active?paper[0]:paper[i%paper.length];
+      if(mark){
+        const pos=xy(Math.cos(phase),Math.sin(phase));
+        c.strokeStyle="#22231938";
+        line(c,[xy(0,0),pos]);c.stroke();
+        if(i===a.active) mark(...pos);
+      }
+      c.fillStyle=i===a.active?inks[0]:inks[i%inks.length];
       point(c,...xy(Math.cos(phase),Math.sin(phase)),i===a.active?6:3);
     });
+    c.strokeStyle=ink;
     c.lineWidth=3;
     line(c,[xy(0,0),xy(a.sync*Math.cos(a.mean),a.sync*Math.sin(a.mean))]);c.stroke();
   }
